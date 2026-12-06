@@ -663,7 +663,7 @@ grant insert, update, delete on public.promotions to authenticated;
 revoke insert, update, delete, truncate on public.promotions from anon;
 
 -- ===========================================================================
--- 7. RLS — demandes reçues : lecture et mise à jour réservées à l'admin.
+-- 7. RLS — demandes reçues : lecture, mise à jour et suppression réservées à l'admin.
 -- Aucune policy d'insertion : seule la clé service_role (fonctions api/) insère.
 -- ===========================================================================
 
@@ -684,6 +684,10 @@ create policy reservation_requests_update on public.reservation_requests
   using ((select public.is_admin()))
   with check ((select public.is_admin()));
 
+create policy reservation_requests_delete on public.reservation_requests
+  for delete to authenticated
+  using ((select public.is_admin()));
+
 create policy contact_messages_select on public.contact_messages
   for select to authenticated
   using ((select public.is_admin()));
@@ -693,12 +697,16 @@ create policy contact_messages_update on public.contact_messages
   using ((select public.is_admin()))
   with check ((select public.is_admin()));
 
+create policy contact_messages_delete on public.contact_messages
+  for delete to authenticated
+  using ((select public.is_admin()));
+
 create policy page_views_select on public.page_views
   for select to authenticated
   using ((select public.is_admin()));
 
-grant select, update on public.reservation_requests to authenticated;
-grant select, update on public.contact_messages to authenticated;
+grant select, update, delete on public.reservation_requests to authenticated;
+grant select, update, delete on public.contact_messages to authenticated;
 grant select on public.page_views to authenticated;
 
 -- Clé serveur (fonctions api/ et script de seed) : droits explicites, indépendants
