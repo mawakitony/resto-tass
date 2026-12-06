@@ -1,0 +1,159 @@
+@import "./grain.css";
+
+.page.is-public {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.public-main {
+  width: min(1180px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 12px 0 0;
+}
+
+@media (max-width: 767px) {
+  .public-main {
+    width: min(1180px, calc(100% - 40px));
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .page.is-public .site-footer {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.public-page {
+  display: grid;
+  gap: 88px;
+}
+
+.public-lead,
+.public-copy {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+.public-lead {
+  font-size: var(--text-lead);
+}
+
+.hero .ui-section-header {
+  display: grid;
+  gap: 16px;
+}
+
+.hero .ui-eyebrow {
+  animation: hero-rise 0.4s var(--ease) both;
+}
+
+.hero .ui-section-title {
+  max-width: 100%;
+  font-size: clamp(2.75rem, 2.2rem + 2.4vw, 3.75rem);
+}
+
+.hero .w-i {
+  animation: hero-word 0.9s var(--ease) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+.hero .public-lead,
+.hero .public-actions {
+  animation: hero-up 0.6s var(--ease) 0.45s both;
+}
+
+@keyframes hero-word {
+  from {
+    transform: translateY(8px);
+  }
+}
+
+@keyframes hero-up {
+  from {
+    transform: translateY(12px);
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    transform: translateY(8px);
+  }
+}
+
+.public-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.public-form {
+  display: grid;
+  gap: 14px;
+}
+
+.public-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: var(--text-body);
+}
+
+.public-form input,
+.public-form textarea,
+.public-form select {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(16px, 1em);
+}
+
+.public-form textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.public-form .hp {
+  position: absolute;
+  left: -9999px;
+}
+
+.public-note {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.public-note.error {
+  color: var(--danger);
+}
+
+.public-note.success {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-fade-enter-active,
+  .page-fade-leave-active,
+  .ui-btn,
+  .ui-btn-fill,
+  .ui-btn-roll-inner,
+  .ui-btn-arrow {
+    transition-duration: 0.01ms !important;
+  }
+
+  .hero,
+  .hero * {
+    animation: none !important;
+  }
+
+  .ui-btn-roll-inner,
+  .ui-btn-arrow {
+    transform: none !important;
+  }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="%THEME_LIGHT%" />
+    <script>
+      (function () {
+        try {
+          var dark = localStorage.getItem("%THEME_KEY%") === "sombre";
+          if (dark) document.documentElement.setAttribute("data-theme", "dark");
+          else document.documentElement.removeAttribute("data-theme");
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", dark ? "%THEME_DARK%" : "%THEME_LIGHT%");
+        } catch (e) {}
+      })();
+    </script>
+    <title>%SITE_NAME% — %SITE_CITY%</title>
+  </head>
+  <body>
+    <noscript>
+      <main style="max-width: 40rem; margin: 48px auto; padding: 0 20px; color: CanvasText; background: Canvas; font-family: Georgia, 'Times New Roman', serif">
+        <h1 style="margin: 0 0 16px; font-size: 2.5rem; line-height: 1.1">%SITE_NAME%</h1>
+        <p style="font-size: 1.2rem; line-height: 1.5">%SITE_CITY%</p>
+      </main>
+    </noscript>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

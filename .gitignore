@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Secrets : jamais commités
+.env
+.env.local
+.env.*.local
+!.env.example
+
+.vercel
+tools-local/
