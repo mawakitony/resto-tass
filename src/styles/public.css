@@ -88,6 +88,32 @@
   gap: 12px;
 }
 
+.home-section {
+  display: grid;
+  gap: clamp(28px, 4vw, 48px);
+  min-width: 0;
+}
+
+.home-section .ui-section-title {
+  font-size: clamp(2.25rem, 1.55rem + 3vw, 4.25rem);
+}
+
+.section-head {
+  display: grid;
+  gap: 20px;
+}
+
+.section-head-cta {
+  justify-self: start;
+}
+
+@media (min-width: 768px) {
+  .section-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
 .public-form {
   display: grid;
   gap: 14px;

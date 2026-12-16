@@ -43,6 +43,15 @@ const parts = computed(() => {
         ? { em: true, text: part.slice(1, -1) }
         : { em: false, text: part }
     );
+  for (let index = 0; index < raw.length - 1; index += 1) {
+    const part = raw[index];
+    const after = raw[index + 1];
+    if (!part.em || after.em) continue;
+    const punct = after.text.match(/^[.,;:!?…»)]+/);
+    if (!punct) continue;
+    part.tail = punct[0];
+    after.text = after.text.slice(punct[0].length);
+  }
   const out = [];
   for (let index = 0; index < raw.length; index += 1) {
     const part = raw[index];
@@ -50,11 +59,9 @@ const parts = computed(() => {
     if (!part.em && next?.em) {
       const match = part.text.match(/^(.*?)(\s*)(\S+)\s*$/);
       if (match && match[3].length <= 4) {
-        const after = raw[index + 2];
-        const tail = after && !after.em && /^[\s.,;:!?]+$/.test(after.text) ? after.text.trim() : "";
         if (match[1]) out.push({ em: false, text: match[1] });
-        out.push({ keep: true, lead: `${match[2]}${match[3]}`, em: next.text, tail });
-        index += tail ? 2 : 1;
+        out.push({ keep: true, lead: match[3], em: next.text, tail: next.tail || "" });
+        index += 1;
         continue;
       }
     }
@@ -76,7 +83,7 @@ const groups = computed(() => {
           ].filter((word) => word.text),
         };
       }
-      if (part.em) return { keep: false, words: [{ text: part.text, em: true, tail: "" }] };
+      if (part.em) return { keep: false, words: [{ text: part.text, em: true, tail: part.tail || "" }] };
       const words = part.text
         .split(/\s+/)
         .filter(Boolean)

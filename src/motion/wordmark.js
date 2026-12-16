@@ -19,7 +19,8 @@ export function attachWordmark(root, { reveal, wave }) {
 
   function ensureDrivers() {
     if (!gsapRef || drivers.length) return;
-    gsapRef.set(letters(), { transformOrigin: "50% 100%" });
+    // Sans y/yPercent explicites, GSAP fige le translateY(120%) CSS de .is-reveal en y inline : lettres invisibles.
+    gsapRef.set(letters(), { transformOrigin: "50% 100%", y: 0, yPercent: root.classList.contains("is-reveal") ? 120 : 0 });
     drivers = letters().map((letter) => ({
       letter,
       y: gsapRef.quickTo(letter, "y", { duration: 0.6, ease: "power3.out" }),

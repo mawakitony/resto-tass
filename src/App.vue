@@ -11,7 +11,7 @@
       </RouterView>
     </main>
     <PublicFooter v-if="isPublic" />
-    <MobileTabBar v-if="isPublic" />
+    <MobileTabBar v-if="isPublic" :whatsapp="settingsStore.row?.whatsapp || ''" />
   </div>
 </template>
 
@@ -23,10 +23,11 @@ import PublicHeader from "./components/PublicHeader.vue";
 import PublicFooter from "./components/PublicFooter.vue";
 import MobileTabBar from "./components/MobileTabBar.vue";
 import { useSmoothScroll } from "./composables/useSmoothScroll";
-import { loadPublicContent, useDemoFlagStore } from "./stores";
+import { loadPublicContent, useDemoFlagStore, useSettingsStore } from "./stores";
 
 const { t } = useI18n();
 const route = useRoute();
+const settingsStore = useSettingsStore();
 const isPublic = computed(() => !["admin", "login", "reset"].includes(route.name));
 const demoFlag = useDemoFlagStore();
 const showDemoBanner = computed(() => demoFlag.active);

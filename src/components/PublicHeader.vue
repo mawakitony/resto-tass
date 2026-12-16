@@ -35,6 +35,17 @@
         <NavAnchor to="/contact">{{ t("site.navContact") }}</NavAnchor>
       </nav>
       <div class="site-tools">
+        <RouterLink
+          v-if="openParts"
+          to="/#infos"
+          class="open-pill"
+          :class="openStatusValue.open ? 'is-open' : 'is-closed'"
+          :aria-label="openLabel"
+          :title="openLabel"
+        >
+          <span class="open-dot" aria-hidden="true"></span>
+          <span aria-hidden="true">{{ openParts.main }}<span v-if="openParts.detail" class="open-detail"> · {{ openParts.detail }}</span></span>
+        </RouterLink>
         <ThemeToggle class="theme-desktop" />
         <Button to="/reserver" arrow>{{ t("site.book") }}</Button>
         <button
@@ -65,19 +76,28 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import Button from "./ui/Button.vue";
 import NavAnchor from "./NavAnchor.vue";
 import ThemeToggle from "./ThemeToggle.vue";
 import { mobileMenuOpen } from "../composables/mobileChrome";
+import { useNow } from "../composables/useNow";
 import { site } from "../config/site.js";
+import { formatOpenLabel, openLabelParts, openStatus, parseHours } from "../lib/hours.js";
+import { useSettingsStore } from "../stores";
 
 const { t } = useI18n();
 const route = useRoute();
 const open = ref(false);
 const scrolled = ref(false);
+const settingsStore = useSettingsStore();
+const now = useNow();
+const hours = computed(() => parseHours(settingsStore.row?.opening_hours));
+const openStatusValue = computed(() => openStatus(hours.value, now.value));
+const openParts = computed(() => openLabelParts(openStatusValue.value, t));
+const openLabel = computed(() => formatOpenLabel(openStatusValue.value, t));
 
 function closeMenu() {
   open.value = false;
@@ -207,6 +227,54 @@ onUnmounted(() => {
   gap: 12px;
 }
 
+.open-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.open-pill.is-open {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.open-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+}
+
+.open-pill.is-open .open-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.open-pill:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.open-detail {
+  display: none;
+}
+
+@media (min-width: 1280px), (min-width: 520px) and (max-width: 1100px) {
+  .open-detail {
+    display: inline;
+  }
+}
+
 .site-menu {
   display: none;
   min-height: 44px;
@@ -240,7 +308,7 @@ onUnmounted(() => {
   transform: translateY(-8px);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .site-header-bar {
     grid-template-columns: 1fr auto;
   }
