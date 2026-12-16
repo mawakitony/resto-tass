@@ -510,7 +510,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent-deep);
+  color: var(--accent-text);
   font: 600 15px/1.4 var(--font-display);
   cursor: pointer;
   text-decoration: underline;

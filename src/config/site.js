@@ -1,6 +1,6 @@
 // Seul endroit où le nom provisoire est écrit. Lu aussi par vite.config.js (Node) : pas d'import.meta ici.
 export const site = {
-  name: "Nom de l'établissement",
+  name: "Bar Resto",
   city: "Lomé",
   countryCode: "TG",
   timezone: "Africa/Lome",

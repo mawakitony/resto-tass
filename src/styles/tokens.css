@@ -34,6 +34,20 @@
   --accent-hover: #0b6149;
   --accent-deep: #084e3a;
   --accent-contrast: #f6f3ee;
+  /* Texte d'accent sur fond clair (liens, italiques de titres, libellés).
+     En vert : même teinte que --accent. En orange : #A8450F (voir variante). */
+  --accent-text: var(--accent);
+  /* Variante orange (logo) — DÉSACTIVÉE. Pour l'activer : remplacer --accent* et --accent-text.
+     Contraste AA :
+     - encre #15130F sur #E86A1A = 5,75 → OK (--accent-contrast sur boutons)
+     - #A8450F sur papier #F6F3EE = 5,39 → OK (--accent-text)
+     - #A8450F sur surface-2 #E7E2D9 = 4,62 → OK
+     - #E86A1A sur papier = 2,92 → ne jamais utiliser comme couleur de texte */
+  /* --accent: #e86a1a;
+  --accent-hover: #d45e14;
+  --accent-deep: #b34c10;
+  --accent-contrast: #15130f;
+  --accent-text: #a8450f; */
   --ink-section: #15130f;
   --ink-section-text: #f6f3ee;
   --ink-section-edge: transparent;
@@ -80,6 +94,16 @@ html[data-theme="dark"] {
   --accent-hover: #5cc79e;
   --accent-deep: #1f7a5a;
   --accent-contrast: #121110;
+  --accent-text: var(--accent);
+  /* Variante orange sombre — DÉSACTIVÉE (activer avec le bloc clair).
+     - #F08A3A sur fond #121110 = 7,55 → OK (texte d'accent / boutons)
+     - fond #121110 sur #F08A3A = 7,55 → OK (--accent-contrast)
+     - #F2EFE9 sur #F08A3A = 2,18 → NON AA */
+  /* --accent: #f08a3a;
+  --accent-hover: #f4a05c;
+  --accent-deep: #c96a20;
+  --accent-contrast: #121110;
+  --accent-text: #f08a3a; */
   --ink-section: #0a0908;
   --ink-section-text: #f2efe9;
   --ink-section-edge: var(--border);
