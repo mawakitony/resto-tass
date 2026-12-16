@@ -109,4 +109,3 @@ export function loadPublicContent() {
   return Promise.all(publicStores.map((useStore) => useStore().load()));
 }
 
-export { useAuthStore } from "./auth";
