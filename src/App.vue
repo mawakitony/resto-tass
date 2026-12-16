@@ -1,6 +1,8 @@
 <template>
   <div class="page" :class="isPublic ? 'is-public' : 'is-admin'">
     <a class="skip-link" href="#contenu">{{ t("a11y.skip") }}</a>
+    <p v-if="isPublic && showDemoBanner" class="demo-banner" role="status">{{ t("site.demoBanner") }}</p>
+    <PublicHeader v-if="isPublic" />
     <main id="contenu" :class="isPublic ? 'public-main' : 'admin-root'">
       <RouterView v-slot="{ Component, route: current }">
         <Transition name="page-fade" mode="out-in">
@@ -8,26 +10,58 @@
         </Transition>
       </RouterView>
     </main>
+    <PublicFooter v-if="isPublic" />
     <MobileTabBar v-if="isPublic" />
   </div>
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { RouterView, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
+import PublicHeader from "./components/PublicHeader.vue";
+import PublicFooter from "./components/PublicFooter.vue";
 import MobileTabBar from "./components/MobileTabBar.vue";
 import { useSmoothScroll } from "./composables/useSmoothScroll";
+import { loadPublicContent, useDemoFlagStore } from "./stores";
 
 const { t } = useI18n();
 const route = useRoute();
 const isPublic = computed(() => !["admin", "login", "reset"].includes(route.name));
+const demoFlag = useDemoFlagStore();
+const showDemoBanner = computed(() => demoFlag.active);
 useSmoothScroll(isPublic);
+
+watch(
+  isPublic,
+  (pub) => {
+    if (pub) loadPublicContent();
+  },
+  { immediate: true }
+);
+
+onMounted(() => {
+  if (typeof document !== undefined) {
+    /* no-op: lang set by i18n / head later */
+  }
+});
 </script>
 
 <style scoped>
 .admin-root {
   padding: 0;
+}
+
+.demo-banner {
+  margin: 0;
+  padding: 10px 16px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
 }
 
 .skip-link {

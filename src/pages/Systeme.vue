@@ -49,7 +49,7 @@ const root = ref(null);
 useReveal(root);
 useCursorBadge();
 
-const tokens = ["--bg", "--surface-1", "--surface-2", "--text", "--text-muted", "--accent", "--accent-deep", "--ink-section", "--danger", "--whatsapp"];
+const tokens = ["--bg", "--surface-1", "--surface-2", "--text", "--text-muted", "--accent", "--accent-text", "--accent-deep", "--ink-section", "--danger", "--whatsapp"];
 const poles = ["Bar", "Restaurant", "Pâtisserie", "Fast-food", "Espace de fêtes"].map((label) => ({ label }));
 </script>
 

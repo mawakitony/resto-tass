@@ -186,6 +186,6 @@ onBeforeUnmount(() => {
   font-style: italic;
   font-weight: 400;
   letter-spacing: -0.03em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 </style>

@@ -30,7 +30,7 @@ const dev = import.meta.env.DEV;
 }
 
 .home-stub a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
 }
 </style>
