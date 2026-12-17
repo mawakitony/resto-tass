@@ -4,22 +4,22 @@
       <AnnouncementStrip v-if="visibleAnnouncement" :key="visibleAnnouncement.id" :announcement="visibleAnnouncement" @dismiss="dismissAnnouncement" />
     </div>
     <HomeHero :settings="settings" :poles="poles" :status="status" :ready="settingsReady" :chips-ready="settingsReady && isSettled(polesStore)" />
-    <HomeSlot v-slot="{ loading }" :state="polesState">
+    <HomeSlot v-slot="{ loading }" name="poles" :state="polesState">
       <PoleCards :loading="loading" :poles="poles" :hours="hours" :now="now" />
     </HomeSlot>
-    <HomeSlot v-slot="{ loading }" :state="nextEventState">
+    <HomeSlot v-slot="{ loading }" name="nextEvent" :state="nextEventState">
       <NextEvent :loading="loading" :event="nextEvent" :venue-name="nextEvent ? poleName(nextEvent.venue_pole_id) : ''" :now="now" />
     </HomeSlot>
-    <HomeSlot v-slot="{ loading }" :state="featuredState">
+    <HomeSlot v-slot="{ loading }" name="featured" :state="featuredState">
       <FeaturedItems :loading="loading" :items="featured" :categories="categoriesStore.items" :poles="poles" />
     </HomeSlot>
-    <HomeSlot v-slot="{ loading }" :state="promoState">
+    <HomeSlot v-slot="{ loading }" name="promo" :state="promoState">
       <PromoCard :loading="loading" :promo="promo" />
     </HomeSlot>
-    <HomeSlot v-slot="{ loading }" :state="pastState">
+    <HomeSlot v-slot="{ loading }" name="past" :state="pastState">
       <PastEvents :loading="loading" :events="pastEvents" />
     </HomeSlot>
-    <HomeSlot v-slot="{ loading }" :state="galleryState">
+    <HomeSlot v-slot="{ loading }" name="gallery" :state="galleryState">
       <GalleryExtract :loading="loading" :items="galleryItems" />
     </HomeSlot>
     <!-- Sous la galerie : leur arrivée ne déplace que le pied de page, hors écran. -->
@@ -30,6 +30,7 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useHead } from "@unhead/vue";
 import AnnouncementStrip from "../components/home/AnnouncementStrip.vue";
@@ -47,6 +48,7 @@ import { useReveal } from "../composables/useReveal";
 import { useCursorBadge } from "../composables/useCursorBadge";
 import { useNow } from "../composables/useNow";
 import { site } from "../config/site.js";
+import { bootstrap, hasSnapshot, snapshotCount } from "../lib/bootstrap.js";
 import { hasHours, openStatus, parseHours } from "../lib/hours.js";
 import {
   isSettled,
@@ -64,6 +66,23 @@ const FEATURED_MAX = 8;
 const GALLERY_MAX = 8;
 const PAST_MAX = 6;
 const DEFAULT_EVENT_LENGTH = 6 * 60 * 60 * 1000;
+
+/**
+ * Test uniquement (dev, ou build avec VITE_EMPTY_HOOK=1) : ?empty=poles,nextEvent,featured,promo,past,gallery,announce
+ * force ces sections vides comme si l'instantané le disait ; avec &emptyMode=late, elles passent
+ * par le squelette puis deviennent vides au chargement. Voir scripts/test-empty-sections.mjs.
+ */
+const EMPTY_HOOK = import.meta.env.DEV || import.meta.env.VITE_EMPTY_HOOK === "1";
+const route = useRoute();
+const forcedEmpty = new Set(
+  EMPTY_HOOK
+    ? String(route.query.empty || "")
+        .split(",")
+        .map((key) => key.trim())
+        .filter(Boolean)
+    : []
+);
+const lateEmpty = EMPTY_HOOK && route.query.emptyMode === "late";
 
 const { t } = useI18n();
 const root = ref(null);
@@ -127,6 +146,7 @@ function activePromotion(placement) {
 const promo = computed(() => activePromotion("accueil"));
 
 const announcement = computed(() => {
+  if (forcedEmpty.has("announce")) return null;
   const text = (settings.value.announcement_text || "").trim();
   if (text) {
     const starts = Date.parse(settings.value.announcement_starts_at || "");
@@ -150,17 +170,17 @@ function announcementDismissed(id) {
   }
 }
 
-const announceSettled = computed(() => isSettled(settingsStore) && isSettled(promotionsStore));
 const visibleAnnouncement = computed(() =>
   announcement.value && !announcementDismissed(announcement.value.id) ? announcement.value : null
 );
 
 /**
- * Place du bandeau décidée avant le premier rendu : connue → seulement s'il y a une annonce ;
- * inconnue → réservée (hauteur fixe) et conservée même si l'annonce s'avère absente.
- * Seule la fermeture par l'utilisateur la retire.
+ * Place du bandeau décidée avant le premier rendu, d'après les données chargées ou, au premier
+ * affichage, l'instantané de build (réglages + promotions « bandeau » en cours). Sans annonce : aucune place.
+ * Une annonce apparue après le build ne s'affiche qu'au prochain affichage de la page ;
+ * seule la fermeture par l'utilisateur retire la place.
  */
-const announceSlot = ref(announceSettled.value ? Boolean(visibleAnnouncement.value) : true);
+const announceSlot = ref(Boolean(visibleAnnouncement.value));
 
 function dismissAnnouncement() {
   try {
@@ -177,19 +197,32 @@ const galleryItems = computed(() =>
     .slice(0, GALLERY_MAX)
 );
 
-function sectionState(stores, hasContent) {
+/**
+ * Tant que les stores chargent : squelette, sauf si l'instantané de build annonce la section
+ * vide (`predictedEmpty`) — elle n'est alors jamais insérée au premier écran.
+ */
+function sectionState(key, stores, hasContent, predictedEmpty) {
+  const forced = forcedEmpty.has(key);
+  const startEmpty = predictedEmpty || (forced && !lateEmpty);
   return computed(() => {
-    if (!stores.every(isSettled)) return "loading";
-    return hasContent() ? "ready" : "empty";
+    if (!stores.every(isSettled)) return startEmpty ? "empty" : "loading";
+    return !forced && hasContent() ? "ready" : "empty";
   });
 }
 
-const polesState = sectionState([polesStore, settingsStore], () => poles.value.length > 0);
-const nextEventState = sectionState([eventsStore, polesStore], () => Boolean(nextEvent.value));
-const featuredState = sectionState([itemsStore, categoriesStore, polesStore], () => featured.value.length > 0);
-const promoState = sectionState([promotionsStore], () => Boolean(promo.value));
-const pastState = sectionState([eventsStore], () => pastEvents.value.length > 0);
-const galleryState = sectionState([galleryStore], () => galleryItems.value.length > 0);
+const snapshotNextEvent = bootstrap.nextEvent && eventEnd(bootstrap.nextEvent) > now.value;
+
+const polesState = sectionState("poles", [polesStore, settingsStore], () => poles.value.length > 0, snapshotCount("poles") === 0);
+const nextEventState = sectionState("nextEvent", [eventsStore, polesStore], () => Boolean(nextEvent.value), hasSnapshot && !snapshotNextEvent);
+const featuredState = sectionState(
+  "featured",
+  [itemsStore, categoriesStore, polesStore],
+  () => featured.value.length > 0,
+  snapshotCount("featured") === 0
+);
+const promoState = sectionState("promo", [promotionsStore], () => Boolean(promo.value), hasSnapshot && !promo.value);
+const pastState = sectionState("past", [eventsStore], () => pastEvents.value.length > 0, false);
+const galleryState = sectionState("gallery", [galleryStore], () => galleryItems.value.length > 0, snapshotCount("gallery") === 0);
 
 const showInfo = computed(() => {
   const value = settings.value;

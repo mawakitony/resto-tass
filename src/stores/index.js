@@ -2,14 +2,16 @@ import { ref } from "vue";
 import { defineStore } from "pinia";
 import { defineContentStore } from "./defineContent";
 
-export { isSettled } from "./defineContent";
+export { isKnown, isSettled } from "./defineContent";
 import { fallbackBundle } from "../data/fallback";
+import { bootstrap, hasSnapshot } from "../lib/bootstrap";
 import { fetchCount } from "../lib/content";
 
 export const useSettingsStore = defineContentStore("settings", {
   table: "settings",
   single: true,
   fallback: () => fallbackBundle.settings,
+  seed: () => (bootstrap.settings ? { ...fallbackBundle.settings, ...bootstrap.settings } : null),
 });
 
 export const usePolesStore = defineContentStore("poles", {
@@ -47,6 +49,7 @@ export const useGalleryStore = defineContentStore("gallery", {
 export const usePromotionsStore = defineContentStore("promotions", {
   table: "promotions",
   fallback: () => fallbackBundle.promotions,
+  seed: () => (hasSnapshot ? bootstrap.promotions : null),
 });
 
 export const usePackagesStore = defineContentStore("packages", {
@@ -59,34 +62,13 @@ export const useTestimonialsStore = defineContentStore("testimonials", {
   fallback: () => fallbackBundle.testimonials,
 });
 
-const DEMO_HINT_KEY = "demo-banner";
-
-function readDemoHint() {
-  try {
-    const value = localStorage.getItem(DEMO_HINT_KEY);
-    return value === "1" ? true : value === "0" ? false : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeDemoHint(active) {
-  try {
-    localStorage.setItem(DEMO_HINT_KEY, active ? "1" : "0");
-  } catch {
-    /* stockage indisponible */
-  }
-}
-
 /**
  * Bandeau « Site en préparation » tant qu'un slug demo-* est publié.
- * `hint` = dernière valeur connue (visite précédente), lue avant le premier rendu
- * pour décider s'il faut réserver la place du bandeau.
+ * Valeur initiale = instantané de build ; la requête la confirme (ou la garde si elle échoue).
  */
 export const useDemoFlagStore = defineStore("demoFlag", () => {
-  const active = ref(false);
+  const active = ref(bootstrap.demo);
   const status = ref("idle");
-  const hint = readDemoHint();
   let pending = null;
 
   async function load() {
@@ -97,10 +79,9 @@ export const useDemoFlagStore = defineStore("demoFlag", () => {
       try {
         const tables = ["poles", "menu_categories", "menu_items", "events", "gallery_items", "promotions", "packages"];
         const counts = await Promise.all(tables.map((table) => fetchCount(table).catch(() => null)));
-        active.value = counts.some((n) => n > 0);
-        if (counts.some((n) => n != null)) writeDemoHint(active.value);
+        if (counts.some((n) => n != null)) active.value = counts.some((n) => n > 0);
       } catch {
-        active.value = false;
+        /* garde la valeur de l'instantané */
       } finally {
         status.value = "ready";
         pending = null;
@@ -114,7 +95,7 @@ export const useDemoFlagStore = defineStore("demoFlag", () => {
     pending = null;
   }
 
-  return { active, status, hint, load, invalidate };
+  return { active, status, load, invalidate };
 });
 
 const publicStores = [

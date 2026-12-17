@@ -88,7 +88,7 @@ import { mobileMenuOpen } from "../composables/mobileChrome";
 import { useNow } from "../composables/useNow";
 import { site } from "../config/site.js";
 import { DAY_KEYS, formatOpenLabel, openLabelParts, openStatus, parseHours } from "../lib/hours.js";
-import { isSettled, useSettingsStore } from "../stores";
+import { isKnown, useSettingsStore } from "../stores";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -101,7 +101,7 @@ const openStatusValue = computed(() => openStatus(hours.value, now.value));
 const openParts = computed(() => openLabelParts(openStatusValue.value, t));
 const openLabel = computed(() => formatOpenLabel(openStatusValue.value, t));
 const pillClass = computed(() => {
-  if (!isSettled(settingsStore) || !openParts.value) return "is-pending";
+  if (!isKnown(settingsStore) || !openParts.value) return "is-pending";
   return openStatusValue.value.open ? "is-open" : "is-closed";
 });
 

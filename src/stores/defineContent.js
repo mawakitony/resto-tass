@@ -2,13 +2,19 @@ import { ref } from "vue";
 import { defineStore } from "pinia";
 import { fetchPublished } from "../lib/content";
 
-export function defineContentStore(id, { table, single = false, select, order, extra, fallback }) {
+/**
+ * `seed` (facultatif) : données de l'instantané de build, affichées dès le premier rendu
+ * et conservées si la requête échoue. Le store reste à charger (status 'idle').
+ */
+export function defineContentStore(id, { table, single = false, select, order, extra, fallback, seed }) {
   return defineStore(id, () => {
+    const seeded = seed?.() ?? null;
+    const initial = () => seeded ?? fallback();
     /* Données de repli dès la création : le premier rendu ne voit jamais `null`. */
-    const items = ref(single ? [] : fallback());
-    const row = ref(single ? fallback() : null);
+    const items = ref(single ? [] : initial());
+    const row = ref(single ? initial() : null);
     const status = ref("idle");
-    const origin = ref("local");
+    const origin = ref(seeded ? "bootstrap" : "local");
     let pending = null;
 
     async function load() {
@@ -23,9 +29,9 @@ export function defineContentStore(id, { table, single = false, select, order, e
           origin.value = "remote";
           status.value = "ready";
         } catch {
-          if (single) row.value = fallback();
-          else items.value = fallback();
-          origin.value = "local";
+          if (single) row.value = initial();
+          else items.value = initial();
+          origin.value = seeded ? "bootstrap" : "local";
           status.value = "fallback";
         } finally {
           pending = null;
@@ -45,4 +51,9 @@ export function defineContentStore(id, { table, single = false, select, order, e
 
 export function isSettled(store) {
   return store.status === "ready" || store.status === "fallback";
+}
+
+/** Données utilisables pour l'affichage : chargées, ou issues de l'instantané de build. */
+export function isKnown(store) {
+  return isSettled(store) || store.origin === "bootstrap";
 }

@@ -31,6 +31,7 @@ import PublicHeader from "./components/PublicHeader.vue";
 import PublicFooter from "./components/PublicFooter.vue";
 import MobileTabBar from "./components/MobileTabBar.vue";
 import { useSmoothScroll } from "./composables/useSmoothScroll";
+import { bootstrap } from "./lib/bootstrap";
 import { loadPublicContent, useDemoFlagStore, useSettingsStore } from "./stores";
 
 const { t } = useI18n();
@@ -40,10 +41,10 @@ const isPublic = computed(() => !["admin", "login", "reset"].includes(route.name
 const demoFlag = useDemoFlagStore();
 
 /**
- * Place du bandeau démo décidée avant le premier rendu (valeur connue, sinon indice de la
- * visite précédente, sinon réservée). Elle ne change plus jusqu'au prochain changement de page.
+ * Place du bandeau démo décidée avant le premier rendu : valeur chargée, sinon instantané
+ * de build (absent ou faux → aucune place). Elle ne change plus jusqu'au prochain changement de page.
  */
-const demoSlot = ref(demoFlag.status === "ready" ? demoFlag.active : demoFlag.hint !== false);
+const demoSlot = ref(demoFlag.status === "ready" ? demoFlag.active : bootstrap.demo);
 const showDemoBanner = computed(() => demoSlot.value && demoFlag.active);
 
 function syncChrome() {
@@ -114,6 +115,26 @@ onMounted(() => {
   .demo-banner {
     font-size: 11px;
     letter-spacing: 0.02em;
+  }
+}
+
+/* Petits écrans : une ligne compacte, l'en-tête et la pastille d'ouverture restent au premier écran. */
+@media (max-width: 360px) {
+  .page {
+    --demo-banner-h: 36px;
+  }
+
+  .demo-banner {
+    padding: 0 12px;
+    font-size: 10.5px;
+    letter-spacing: 0.01em;
+  }
+
+  .demo-banner-text {
+    display: block;
+    min-width: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 }
 

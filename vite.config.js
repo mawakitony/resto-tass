@@ -2,9 +2,10 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { fontPreloadPlugin } from "./scripts/font-preload.mjs";
 import { siteHtmlPlugin } from "./scripts/site-html.mjs";
+import { bootstrapSnapshotPlugin } from "./scripts/build-snapshot.mjs";
 
 export default defineConfig({
-  plugins: [vue(), siteHtmlPlugin(), fontPreloadPlugin()],
+  plugins: [vue(), siteHtmlPlugin(), fontPreloadPlugin(), bootstrapSnapshotPlugin()],
   server: {
     port: 5173,
   },
