@@ -4,17 +4,27 @@ import { createHead } from "@unhead/vue/client";
 import App from "./App.vue";
 import router from "./router";
 import { i18n } from "./i18n";
+/* latin uniquement au premier paint (accents FR courants inclus). latin-ext en différé. */
 import "@fontsource/geist/latin-400.css";
-import "@fontsource/geist/latin-ext-400.css";
 import "@fontsource/geist/latin-600.css";
-import "@fontsource/geist/latin-ext-600.css";
 import "@fontsource/fraunces/latin-400-italic.css";
-import "@fontsource/fraunces/latin-ext-400-italic.css";
 import "@fontsource/geist-mono/latin-400.css";
-import "@fontsource/geist-mono/latin-ext-400.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/public.css";
+
+function loadLatinExt() {
+  import("@fontsource/geist/latin-ext-400.css");
+  import("@fontsource/geist/latin-ext-600.css");
+  import("@fontsource/fraunces/latin-ext-400-italic.css");
+  import("@fontsource/geist-mono/latin-ext-400.css");
+}
+const scheduleLatinExt = () => {
+  if ("requestIdleCallback" in window) requestIdleCallback(loadLatinExt, { timeout: 4000 });
+  else setTimeout(loadLatinExt, 1800);
+};
+if (document.readyState === "complete") scheduleLatinExt();
+else window.addEventListener("load", scheduleLatinExt, { once: true });
 
 export function isPrivatePath(url) {
   try {
