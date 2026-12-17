@@ -29,12 +29,20 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useHead } from "@unhead/vue";
 import AnnouncementStrip from "../components/home/AnnouncementStrip.vue";
 import HomeHero from "../components/home/HomeHero.vue";
 import HomeSlot from "../components/home/HomeSlot.vue";
+import PoleCards from "../components/home/PoleCards.vue";
+import NextEvent from "../components/home/NextEvent.vue";
+import FeaturedItems from "../components/home/FeaturedItems.vue";
+import PromoCard from "../components/home/PromoCard.vue";
+import PastEvents from "../components/home/PastEvents.vue";
+import GalleryExtract from "../components/home/GalleryExtract.vue";
+import Testimonials from "../components/home/Testimonials.vue";
+import PracticalInfo from "../components/home/PracticalInfo.vue";
 import { useReveal } from "../composables/useReveal";
 import { useCursorBadge } from "../composables/useCursorBadge";
 import { useNow } from "../composables/useNow";
@@ -51,16 +59,6 @@ import {
   useSettingsStore,
   useTestimonialsStore,
 } from "../stores";
-
-/* Sections sous le fold : chargées en async pour alléger le parse/compile du premier paint. */
-const PoleCards = defineAsyncComponent(() => import("../components/home/PoleCards.vue"));
-const NextEvent = defineAsyncComponent(() => import("../components/home/NextEvent.vue"));
-const FeaturedItems = defineAsyncComponent(() => import("../components/home/FeaturedItems.vue"));
-const PromoCard = defineAsyncComponent(() => import("../components/home/PromoCard.vue"));
-const PastEvents = defineAsyncComponent(() => import("../components/home/PastEvents.vue"));
-const GalleryExtract = defineAsyncComponent(() => import("../components/home/GalleryExtract.vue"));
-const Testimonials = defineAsyncComponent(() => import("../components/home/Testimonials.vue"));
-const PracticalInfo = defineAsyncComponent(() => import("../components/home/PracticalInfo.vue"));
 
 const FEATURED_MAX = 8;
 const GALLERY_MAX = 8;
