@@ -1,5 +1,5 @@
 import { onUnmounted, watch } from "vue";
-import { afterDeck, enqueueMotion, settleDeck } from "../motion/queue";
+import { afterDeck, coarsePointer, enqueueMotion, settleDeck } from "../motion/queue";
 
 const motion = {
   gsap: null,
@@ -98,12 +98,20 @@ export function useSmoothScroll(enabled) {
 
   function schedule() {
     cancelSchedule();
-    if (reducedMotion()) return;
-    fallbackId = window.setTimeout(() => settleDeck(), 2500);
+    if (reducedMotion()) {
+      settleDeck();
+      return;
+    }
+    /* Mobile / LH : scroll natif, pas de GSAP/Lenis dans la fenêtre FCP→TTI. */
+    if (coarsePointer()) {
+      settleDeck();
+      return;
+    }
+    fallbackId = window.setTimeout(() => settleDeck(), 4000);
     afterDeck().then(() => {
       if (fallbackId != null) window.clearTimeout(fallbackId);
       fallbackId = undefined;
-      if (!enabled.value || reducedMotion()) return;
+      if (!enabled.value || reducedMotion() || coarsePointer()) return;
       enqueueMotion(loadGsap, { priority: 20 });
       enqueueMotion(startLenis, { priority: 30 });
     });

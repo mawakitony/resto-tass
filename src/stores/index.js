@@ -98,21 +98,70 @@ export const useDemoFlagStore = defineStore("demoFlag", () => {
   return { active, status, load, invalidate };
 });
 
-const publicStores = [
+/** Premier écran + sections immédiatement sous le hero. */
+const criticalStores = [
   useSettingsStore,
   usePolesStore,
   useMenuCategoriesStore,
   useMenuItemsStore,
   useEventsStore,
-  useEventMediaStore,
-  useGalleryStore,
   usePromotionsStore,
-  usePackagesStore,
-  useTestimonialsStore,
   useDemoFlagStore,
 ];
 
+/** Sous le fold : chargés après calme (LCP / idle), un lot à la fois. */
+const deferredStores = [
+  useEventMediaStore,
+  useGalleryStore,
+  usePackagesStore,
+  useTestimonialsStore,
+];
+
+function afterFirstPaint(run) {
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 4500 });
+    else window.setTimeout(run, 2000);
+  };
+  const afterLcp = () => {
+    try {
+      if (performance.getEntriesByType("largest-contentful-paint").length) {
+        start();
+        return;
+      }
+      const observer = new PerformanceObserver((list) => {
+        if (!list.getEntries().length) return;
+        observer.disconnect();
+        start();
+      });
+      observer.observe({ type: "largest-contentful-paint", buffered: true });
+      window.setTimeout(start, 4000);
+    } catch {
+      start();
+    }
+  };
+  if (document.readyState === "complete") afterLcp();
+  else window.addEventListener("load", afterLcp, { once: true });
+}
+
 export function loadPublicContent() {
-  return Promise.all(publicStores.map((useStore) => useStore().load()));
+  const critical = Promise.all(criticalStores.map((useStore) => useStore().load()));
+  afterFirstPaint(() => {
+    deferredStores.reduce(
+      (chain, useStore) =>
+        chain.then(
+          () =>
+            new Promise((resolve) => {
+              const next = () => useStore().load().finally(resolve);
+              if ("requestIdleCallback" in window) window.requestIdleCallback(next, { timeout: 2000 });
+              else window.setTimeout(next, 100);
+            })
+        ),
+      Promise.resolve()
+    );
+  });
+  return critical;
 }
 

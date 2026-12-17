@@ -33,7 +33,10 @@ function waitForLcp() {
         resolve();
       };
       try {
-        if (performance.getEntriesByType("largest-contentful-paint").length) finish();
+        if (performance.getEntriesByType("largest-contentful-paint").length) {
+          finish();
+          return;
+        }
         const observer = new PerformanceObserver((list) => {
           if (!list.getEntries().length) return;
           observer.disconnect();
@@ -41,10 +44,12 @@ function waitForLcp() {
         });
         observer.observe({ type: "largest-contentful-paint", buffered: true });
       } catch {
-        finish();
+        /* API absente : repli ci-dessous */
       }
-      if (document.readyState === "complete") window.setTimeout(finish, 0);
-      else window.addEventListener("load", () => window.setTimeout(finish, 0), { once: true });
+      /* Repli tardif seulement — ne pas débloquer au simple `load` (sinon GSAP dans la fenêtre TBT). */
+      const fallback = () => window.setTimeout(finish, 4000);
+      if (document.readyState === "complete") fallback();
+      else window.addEventListener("load", fallback, { once: true });
     });
   }
   return lcpReady;
@@ -57,11 +62,15 @@ function waitToStart() {
       if (done) return;
       done = true;
       window.removeEventListener("scroll", finish, true);
+      window.removeEventListener("pointerdown", finish, true);
+      window.removeEventListener("touchstart", finish, true);
       resolve();
     };
     window.addEventListener("scroll", finish, { capture: true, passive: true });
-    if ("requestIdleCallback" in window) window.requestIdleCallback(finish, { timeout: 3000 });
-    else window.setTimeout(finish, 3000);
+    window.addEventListener("pointerdown", finish, { capture: true, passive: true });
+    window.addEventListener("touchstart", finish, { capture: true, passive: true });
+    if ("requestIdleCallback" in window) window.requestIdleCallback(finish, { timeout: 5000 });
+    else window.setTimeout(finish, 5000);
   });
 }
 
