@@ -14,9 +14,10 @@
   src: local("Georgia");
   font-weight: 400;
   font-style: italic;
-  size-adjust: 103.7%;
-  ascent-override: 95.4%;
-  descent-override: 22%;
+  /* Métriques calées pour limiter le CLS du mot italique du H1. */
+  size-adjust: 98.5%;
+  ascent-override: 92%;
+  descent-override: 24%;
   line-gap-override: 0%;
 }
 

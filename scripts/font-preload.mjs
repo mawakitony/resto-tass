@@ -13,19 +13,20 @@ export function fontPreloadPlugin() {
           .map((file) => file.fileName)
           .filter((name) => typeof name === "string" && name.endsWith(".woff2"));
         const wanted = [
-          pick(files, /fraunces-latin-400-italic-/),
-          pick(files, /geist-latin-600-normal-/),
-        ].filter(Boolean);
-        return wanted.map((fileName) => ({
+          { file: pick(files, /geist-latin-400-normal-/), priority: "high" },
+          { file: pick(files, /geist-latin-600-normal-/), priority: "high" },
+          { file: pick(files, /fraunces-latin-400-italic-/), priority: "high" },
+        ].filter((item) => item.file);
+        return wanted.map(({ file, priority }) => ({
           tag: "link",
           injectTo: "head",
           attrs: {
             rel: "preload",
             as: "font",
             type: "font/woff2",
-            href: `/${fileName}`,
+            href: `/${file}`,
             crossorigin: "anonymous",
-            fetchpriority: "low",
+            fetchpriority: priority,
           },
         }));
       },

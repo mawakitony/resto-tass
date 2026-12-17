@@ -1,7 +1,15 @@
 <template>
   <div class="page" :class="isPublic ? 'is-public' : 'is-admin'">
     <a class="skip-link" href="#contenu">{{ t("a11y.skip") }}</a>
-    <p v-if="isPublic && showDemoBanner" class="demo-banner" role="status">{{ t("site.demoBanner") }}</p>
+    <p
+      v-if="isPublic && (showDemoBanner || demoFlag.status === 'loading' || demoFlag.status === 'idle')"
+      class="demo-banner"
+      :class="{ 'is-pending': !showDemoBanner }"
+      role="status"
+      :aria-hidden="showDemoBanner ? undefined : 'true'"
+    >
+      <template v-if="showDemoBanner">{{ t("site.demoBanner") }}</template>
+    </p>
     <PublicHeader v-if="isPublic" />
     <main id="contenu" :class="isPublic ? 'public-main' : 'admin-root'">
       <RouterView v-slot="{ Component, route: current }">
@@ -55,6 +63,7 @@ onMounted(() => {
 
 .demo-banner {
   margin: 0;
+  min-height: 44px;
   padding: 10px 16px;
   background: color-mix(in srgb, var(--accent) 12%, var(--paper));
   color: var(--ink);
@@ -63,6 +72,15 @@ onMounted(() => {
   letter-spacing: 0.04em;
   text-align: center;
   border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+}
+
+.demo-banner.is-pending {
+  color: transparent;
+  border-bottom-color: transparent;
+  background: transparent;
+  pointer-events: none;
+  user-select: none;
 }
 
 .skip-link {
