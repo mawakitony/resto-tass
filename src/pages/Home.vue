@@ -1,6 +1,8 @@
 <template>
   <div ref="root" class="public-page home">
-    <AnnouncementStrip v-if="announcement" :key="announcement.id" class="home-announce" :announcement="announcement" />
+    <div class="home-announce-slot" :class="{ 'is-reserved': reserveAnnounce }">
+      <AnnouncementStrip v-if="announcement" :key="announcement.id" class="home-announce" :announcement="announcement" />
+    </div>
     <HomeHero :settings="settings" :poles="poles" :status="status" :ready="settingsReady" />
     <PoleCards v-if="poles.length" :poles="poles" :hours="hours" :now="now" />
     <NextEvent v-if="nextEvent" :event="nextEvent" :venue-name="poleName(nextEvent.venue_pole_id)" :now="now" />
@@ -109,6 +111,10 @@ function activePromotion(placement) {
 
 const promo = computed(() => activePromotion("accueil"));
 
+const storesLoading = computed(() =>
+  [settingsStore, promotionsStore].some((store) => store.status === "idle" || store.status === "loading")
+);
+
 const announcement = computed(() => {
   const text = (settings.value.announcement_text || "").trim();
   if (text) {
@@ -122,6 +128,9 @@ const announcement = computed(() => {
   if (!banner) return null;
   return { id: `promo-${banner.id || banner.slug}`, title: banner.title, text: banner.body, link: banner.link_url || "" };
 });
+
+/** Réserve la place du bandeau pendant le chargement pour éviter un CLS. */
+const reserveAnnounce = computed(() => storesLoading.value || Boolean(announcement.value));
 
 const galleryItems = computed(() =>
   galleryStore.items
@@ -152,8 +161,16 @@ useHead({
   padding-bottom: 24px;
 }
 
-.home-announce {
+.home-announce-slot {
   margin-top: 8px;
   margin-bottom: calc(24px - var(--home-gap));
+}
+
+.home-announce-slot.is-reserved {
+  min-height: 52px;
+}
+
+.home-announce {
+  margin: 0;
 }
 </style>
