@@ -56,7 +56,12 @@ export default async function middleware(request) {
 
   let html = "";
   try {
-    const page = await fetch(new URL("/index.html", url.origin), { headers: { accept: "text/html" } });
+    const page = await fetch(new URL("/index.html", url.origin), {
+      headers: {
+        accept: "text/html",
+        cookie: request.headers.get("cookie") || "",
+      },
+    });
     html = page.ok ? await page.text() : "";
   } catch {
     return;

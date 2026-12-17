@@ -80,7 +80,7 @@ function client(env) {
 export async function fetchSnapshot(env) {
   const api = client(env);
   const nowIso = new Date().toISOString();
-  const [settingsRows, promotions, events, demoCounts, poles, featured, gallery] = await Promise.all([
+  const [settingsRows, promotions, events, demoCounts, poles, featured, gallery, venueRows] = await Promise.all([
     api.rows("settings", { select: SETTINGS_FIELDS.join(","), is_published: "eq.true", limit: "1" }),
     api.rows("promotions", {
       select: PROMOTION_FIELDS.join(","),
@@ -99,6 +99,12 @@ export async function fetchSnapshot(env) {
     api.count("poles", "is_published=eq.true"),
     api.count("menu_items", "is_published=eq.true&is_featured=eq.true"),
     api.count("gallery_items", "is_published=eq.true"),
+    api.rows("poles", {
+      select: "cover_image",
+      kind: "eq.espace-de-fetes",
+      is_published: "eq.true",
+      limit: "1",
+    }),
   ]);
   return {
     generatedAt: new Date().toISOString(),
@@ -106,8 +112,16 @@ export async function fetchSnapshot(env) {
     settings: settingsRows[0] || null,
     promotions,
     nextEvent: events[0] || null,
+    venueCover: venueRows[0]?.cover_image || null,
     counts: { poles, featured, gallery },
   };
+}
+
+function mediaHref(image, base) {
+  const path = typeof image?.sm_path === "string" ? image.sm_path : typeof image?.path === "string" ? image.path : "";
+  if (!path || !base) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${base}/storage/v1/object/public/media/${path.replace(/^\/+/, "")}`;
 }
 
 /** Ne lève jamais : renvoie le repli et la raison de l'échec. */
@@ -165,18 +179,11 @@ export function bootstrapSnapshotPlugin() {
       async handler(html) {
         const snapshot = await current();
         const script = `<script>window.__RESTO_BOOTSTRAP__=${serializeSnapshot(snapshot)}</script>`;
-        const poster = snapshot.nextEvent?.poster || snapshot.nextEvent?.cover_image;
-        const posterPath = typeof poster?.sm_path === "string" ? poster.sm_path : typeof poster?.path === "string" ? poster.path : "";
         const base = String(env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
-        const posterHref =
-          posterPath && base
-            ? /^https?:\/\//i.test(posterPath)
-              ? posterPath
-              : `${base}/storage/v1/object/public/media/${posterPath.replace(/^\/+/, "")}`
-            : "";
-        const preload = posterHref
-          ? `<link rel="preload" as="image" href="${posterHref.replace(/"/g, "&quot;")}" fetchpriority="high">\n    `
-          : "";
+        const posterHref = mediaHref(snapshot.nextEvent?.poster || snapshot.nextEvent?.cover_image, base);
+        const venueHref = mediaHref(snapshot.venueCover, base);
+        /* Précharge selon la route : l'affiche d'événement ne doit pas concurrencer la photo LCP de /espace-de-fetes. */
+        const preload = `<script>(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";var h="";if(p==="/espace-de-fetes")h=${JSON.stringify(venueHref)};else if(p==="/"||p.indexOf("/evenements")===0)h=${JSON.stringify(posterHref)};if(h){var l=document.createElement("link");l.rel="preload";l.as="image";l.href=h;l.setAttribute("fetchpriority","high");document.head.appendChild(l);}}catch(e){}})();</script>\n    `;
         const inject = `${preload}${script}`;
         const entry = html.search(/<script type="module"/);
         if (entry === -1) return html.replace("</head>", `  ${inject}\n  </head>`);

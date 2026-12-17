@@ -10,9 +10,9 @@
       </div>
     </header>
 
-    <section v-if="!ready || gallery.length" class="home-section" aria-labelledby="venue-photos" :aria-busy="!ready || undefined">
+    <section v-if="!photosReady || gallery.length" class="home-section" aria-labelledby="venue-photos" :aria-busy="!photosReady || undefined">
       <SectionHeader id="venue-photos" :eyebrow="t('venue.photosEyebrow')" :title="t('venue.photosTitle')" />
-      <ul v-if="!ready" class="venue-photos" aria-hidden="true">
+      <ul v-if="!photosReady" class="venue-photos" aria-hidden="true">
         <li v-for="n in 2" :key="n" class="venue-sk"><span class="sk-block"></span></li>
       </ul>
       <ul v-else class="venue-photos" data-reveal-stagger>
@@ -150,6 +150,7 @@ onMounted(() => {
 });
 
 const ready = computed(() => [polesStore, packagesStore, galleryStore].every(isSettled));
+const photosReady = computed(() => isSettled(polesStore) && isSettled(galleryStore));
 const settings = computed(() => settingsStore.row || {});
 const venue = computed(() => polesStore.items.find((pole) => pole.kind === "espace-de-fetes") || null);
 const title = computed(() => (venue.value?.name ? `*${venue.value.name}*.` : t("venue.title")));
