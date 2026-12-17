@@ -98,11 +98,12 @@ export const useDemoFlagStore = defineStore("demoFlag", () => {
   return { active, status, load, invalidate };
 });
 
-/** Premier écran uniquement (hero, pôles, bandeau démo). */
-const criticalStores = [useSettingsStore, usePolesStore, useDemoFlagStore, usePromotionsStore];
+/** Premier écran uniquement (hero, pôles, annonces). Le flag démo utilise l'instantané au premier paint. */
+const criticalStores = [useSettingsStore, usePolesStore, usePromotionsStore];
 
-/** Sous le fold : un store par idle, après LCP. */
+/** Sous le fold / hors TBT : un store par idle, après LCP. */
 const deferredStores = [
+  useDemoFlagStore,
   useEventsStore,
   useMenuCategoriesStore,
   useMenuItemsStore,

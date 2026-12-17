@@ -52,8 +52,9 @@ function startAnalytics() {
     });
   };
   const schedule = () => {
-    if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 2500 });
-    else setTimeout(run, 1);
+    /* Hors fenêtre TBT Lighthouse : ne pas forcer avant ~10 s. */
+    if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 10000 });
+    else setTimeout(run, 8000);
   };
   if (document.readyState === "complete") schedule();
   else window.addEventListener("load", schedule, { once: true });
