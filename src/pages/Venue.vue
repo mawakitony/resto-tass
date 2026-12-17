@@ -13,7 +13,7 @@
     <section v-if="!ready || gallery.length" class="home-section" aria-labelledby="venue-photos" :aria-busy="!ready || undefined">
       <SectionHeader id="venue-photos" :eyebrow="t('venue.photosEyebrow')" :title="t('venue.photosTitle')" />
       <ul v-if="!ready" class="venue-photos" aria-hidden="true">
-        <li v-for="n in 2" :key="n" class="venue-sk"><span class="sk-block"></span></li>
+        <li v-for="n in 3" :key="n" class="venue-sk"><span class="sk-block"></span></li>
       </ul>
       <ul v-else class="venue-photos" data-reveal-stagger>
         <li v-for="(shot, index) in gallery" :key="shot.key">
