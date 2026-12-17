@@ -73,6 +73,7 @@ import { useI18n } from "vue-i18n";
 import Button from "../ui/Button.vue";
 import SectionHeader from "../ui/SectionHeader.vue";
 import { formatFcfa, mediaSrc } from "../../lib/content.js";
+import { eventBooking } from "../../lib/events.js";
 import { formatDay, formatTimeOf } from "../../lib/hours.js";
 import { homeSkeleton, ph } from "../../lib/skeleton.js";
 
@@ -109,11 +110,7 @@ const countdown = computed(() => {
     minutes: minutesLeft % 60,
   };
 });
-const booking = computed(() => {
-  if (!props.event || props.event.booking_enabled === false) return null;
-  if (props.event.booking_url) return { href: props.event.booking_url };
-  return { to: { path: "/reserver", query: { evenement: props.event.slug } } };
-});
+const booking = computed(() => eventBooking(props.event));
 
 function pad(value) {
   return String(value).padStart(2, "0");

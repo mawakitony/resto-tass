@@ -53,6 +53,7 @@ import { useCursorBadge } from "../composables/useCursorBadge";
 import { useNow } from "../composables/useNow";
 import { site } from "../config/site.js";
 import { bootstrap, hasSnapshot, snapshotCount } from "../lib/bootstrap.js";
+import { eventEnd, isUpcoming } from "../lib/events.js";
 import { hasHours, openStatus, parseHours } from "../lib/hours.js";
 import {
   isSettled,
@@ -69,7 +70,6 @@ import {
 const FEATURED_MAX = 8;
 const GALLERY_MAX = 8;
 const PAST_MAX = 6;
-const DEFAULT_EVENT_LENGTH = 6 * 60 * 60 * 1000;
 
 /**
  * Test uniquement (dev, ou build avec VITE_EMPTY_HOOK=1) : ?empty=poles,nextEvent,featured,promo,past,gallery,announce
@@ -115,25 +115,15 @@ function poleName(id) {
   return poles.value.find((pole) => pole.id === id)?.name || "";
 }
 
-function eventEnd(event) {
-  const end = Date.parse(event.ends_at || "");
-  return Number.isFinite(end) ? end : Date.parse(event.starts_at) + DEFAULT_EVENT_LENGTH;
-}
-
-/** Valeur calculée par la base (is_upcoming), recoupée avec l'heure courante si l'onglet reste ouvert. */
-function isUpcoming(event) {
-  return event.is_upcoming !== false && eventEnd(event) > now.value;
-}
-
 const nextEvent = computed(() =>
   eventsStore.items
-    .filter(isUpcoming)
+    .filter((event) => isUpcoming(event, now.value))
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0] || null
 );
 
 const pastEvents = computed(() =>
   eventsStore.items
-    .filter((event) => !isUpcoming(event))
+    .filter((event) => !isUpcoming(event, now.value))
     .sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at))
     .slice(0, PAST_MAX)
 );

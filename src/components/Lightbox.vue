@@ -8,7 +8,7 @@
     @keydown="onKey"
   >
     <button ref="closeBtn" type="button" class="icon is-close" @click="close">{{ t("site.close") }}</button>
-    <figure v-if="current" class="light-figure">
+    <figure v-if="current && open" class="light-figure">
       <video
         v-if="current.type === 'video'"
         :key="current.src"
@@ -18,6 +18,16 @@
         playsinline
         preload="none"
       ></video>
+      <iframe
+        v-else-if="current.type === 'embed'"
+        :key="current.src"
+        class="light-embed"
+        :src="current.src"
+        :title="current.caption || current.alt || t('lightbox.label')"
+        allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+        allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"
+      ></iframe>
       <img v-else :src="current.src" :alt="current.alt || ''" :width="current.width || undefined" :height="current.height || undefined" />
       <figcaption v-if="current.caption">{{ current.caption }}</figcaption>
     </figure>
@@ -71,7 +81,7 @@ function onKey(event) {
     event.preventDefault();
     move(-1);
   } else if (event.key === "Tab") {
-    const nodes = [...dialog.value.querySelectorAll("button, video[controls]")];
+    const nodes = [...dialog.value.querySelectorAll("button, video[controls], iframe")];
     const first = nodes[0];
     const last = nodes[nodes.length - 1];
     if (event.shiftKey && document.activeElement === first) {
@@ -132,6 +142,16 @@ watch(
   max-height: calc(100dvh - 180px);
   margin-inline: auto;
   object-fit: contain;
+}
+
+.light-embed {
+  display: block;
+  width: min(100%, calc((100dvh - 180px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  margin-inline: auto;
+  border: 0;
+  border-radius: 12px;
+  background: #000;
 }
 
 .light figcaption {

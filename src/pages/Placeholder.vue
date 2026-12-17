@@ -19,22 +19,15 @@ import Button from "../components/ui/Button.vue";
 import SectionHeader from "../components/ui/SectionHeader.vue";
 import { site } from "../config/site.js";
 import { whatsappUrl } from "../lib/whatsapp.js";
-import { useEventsStore, useSettingsStore } from "../stores";
+import { useSettingsStore } from "../stores";
 
 const { t } = useI18n();
 const route = useRoute();
 const settingsStore = useSettingsStore();
-const eventsStore = useEventsStore();
 const dev = import.meta.env.DEV;
 
 const notFound = computed(() => route.name === "not-found");
-const title = computed(() => {
-  if (route.params.slug) {
-    const event = eventsStore.items.find((item) => item.slug === route.params.slug);
-    if (event) return event.title;
-  }
-  return t(route.meta.titleKey || "pages.notFound");
-});
+const title = computed(() => t(route.meta.titleKey || "pages.notFound"));
 const note = computed(() => (notFound.value ? t("pages.notFoundNote") : t("pages.soon")));
 const waHref = computed(() => whatsappUrl(settingsStore.row?.whatsapp));
 
