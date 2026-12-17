@@ -87,7 +87,7 @@ import { useNow } from "../composables/useNow";
 import { site } from "../config/site.js";
 import { mediaSrc } from "../lib/content.js";
 import { entryLabel, eventBooking, eventEnd, isUpcoming } from "../lib/events.js";
-import { eventJsonLd, serializeJsonLd } from "../lib/eventJsonLd.js";
+import { eventJsonLd, serializeJsonLd, siteOrigin } from "../lib/eventJsonLd.js";
 import { formatDay, formatTimeOf } from "../lib/hours.js";
 import { whatsappUrl } from "../lib/whatsapp.js";
 import { isSettled, useEventMediaStore, useEventsStore, usePolesStore, useSettingsStore } from "../stores";
@@ -184,6 +184,22 @@ useHead({
   meta: computed(() => {
     const tags = [{ name: "description", content: metaDescription.value }];
     if (!loading.value && !event.value) tags.push({ name: "robots", content: "noindex" });
+    if (event.value) {
+      const origin = siteOrigin();
+      const image = poster.value.src || `${origin}/og-image.jpg`;
+      const title = t("events.detail.metaTitle", { title: event.value.title, date: dayLabel.value, name: site.name });
+      const pageUrl = `${origin}/evenements/${event.value.slug}`;
+      tags.push(
+        { property: "og:title", content: title },
+        { property: "og:description", content: metaDescription.value },
+        { property: "og:image", content: image },
+        { property: "og:url", content: pageUrl },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:image", content: image }
+      );
+    }
     return tags;
   }),
   script: computed(() =>

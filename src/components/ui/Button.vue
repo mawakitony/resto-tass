@@ -19,7 +19,7 @@
       <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   </a>
-  <button v-else class="ui-btn" :class="variant" :type="type">
+  <button v-else class="ui-btn" :class="variant" :type="type" :disabled="disabled">
     <span class="ui-btn-fill" aria-hidden="true"></span>
     <span class="ui-btn-roll">
       <span class="ui-btn-roll-inner">
@@ -44,6 +44,7 @@ const props = defineProps({
   variant: { type: String, default: "primary" },
   arrow: { type: Boolean, default: false },
   external: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
 });
 
 const router = useRouter();

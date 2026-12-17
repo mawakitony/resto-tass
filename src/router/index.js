@@ -20,10 +20,10 @@ const Placeholder = () => import("../pages/Placeholder.vue");
 const routes = [
   { path: "/", name: "home", component: () => import("../pages/Home.vue") },
   { path: "/carte", name: "carte", component: () => import("../pages/Menu.vue"), meta: { titleKey: "pages.menu", ownHash: true } },
-  { path: "/reserver", name: "reserver", component: Placeholder, meta: { titleKey: "pages.book" } },
+  { path: "/reserver", name: "reserver", component: () => import("../pages/Reservation.vue"), meta: { titleKey: "pages.book" } },
   { path: "/evenements", name: "evenements", component: () => import("../pages/Events.vue"), meta: { titleKey: "pages.events" } },
   { path: "/evenements/:slug", name: "evenement", component: () => import("../pages/EventDetail.vue"), meta: { titleKey: "pages.event" } },
-  { path: "/espace-de-fetes", name: "espace-de-fetes", component: Placeholder, meta: { titleKey: "pages.venue" } },
+  { path: "/espace-de-fetes", name: "espace-de-fetes", component: () => import("../pages/Venue.vue"), meta: { titleKey: "pages.venue" } },
   { path: "/galerie", name: "galerie", component: Placeholder, meta: { titleKey: "pages.gallery" } },
   { path: "/contact", name: "contact", component: Placeholder, meta: { titleKey: "pages.contact" } },
   { path: "/mentions-legales", name: "mentions-legales", component: Placeholder, meta: { titleKey: "pages.legal" } },
