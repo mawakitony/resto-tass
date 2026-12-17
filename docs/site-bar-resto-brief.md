@@ -140,3 +140,7 @@ Connexion : email + mot de passe, mot de passe oublié, inscriptions désactivé
 6. SEO, pages légales, analytics.
 7. Vérifications complètes, push, Preview Vercel, récapitulatif avec la liste de ce que le client doit fournir et saisir.
 Chaque étape sur une branche dédiée, fusionnée dans main uniquement si les vérifications sont vertes. Ne jamais laisser de modifications non commitées sur main.
+
+## 13. Checklist de lancement (avant ouverture publique)
+- Retirer la protection Vercel de la production (Deployment Protection → previews uniquement), pour que le domaine public et Lighthouse ne passent plus par le partage SSO.
+- Supprimer le contenu de démonstration (`demo-*`, bandeau « Site en préparation », promotions / événements / plats de seed).
