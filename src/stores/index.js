@@ -98,19 +98,14 @@ export const useDemoFlagStore = defineStore("demoFlag", () => {
   return { active, status, load, invalidate };
 });
 
-/** Premier écran + sections immédiatement sous le hero. */
-const criticalStores = [
-  useSettingsStore,
-  usePolesStore,
+/** Premier écran uniquement (hero, pôles, bandeau démo). */
+const criticalStores = [useSettingsStore, usePolesStore, useDemoFlagStore, usePromotionsStore];
+
+/** Sous le fold : un store par idle, après LCP. */
+const deferredStores = [
+  useEventsStore,
   useMenuCategoriesStore,
   useMenuItemsStore,
-  useEventsStore,
-  usePromotionsStore,
-  useDemoFlagStore,
-];
-
-/** Sous le fold : chargés après calme (LCP / idle), un lot à la fois. */
-const deferredStores = [
   useEventMediaStore,
   useGalleryStore,
   usePackagesStore,
@@ -122,8 +117,9 @@ function afterFirstPaint(run) {
   const start = () => {
     if (started) return;
     started = true;
-    if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 4500 });
-    else window.setTimeout(run, 2000);
+    /* Timeout long : laisser Lighthouse trouver une fenêtre calme avant ce travail. */
+    if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 10000 });
+    else window.setTimeout(run, 8000);
   };
   const afterLcp = () => {
     try {

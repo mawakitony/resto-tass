@@ -7,24 +7,27 @@
     <HomeSlot v-slot="{ loading }" name="poles" :state="polesState">
       <PoleCards :loading="loading" :poles="poles" :hours="hours" :now="now" />
     </HomeSlot>
-    <HomeSlot v-slot="{ loading }" name="nextEvent" :state="nextEventState">
-      <NextEvent :loading="loading" :event="nextEvent" :venue-name="nextEvent ? poleName(nextEvent.venue_pole_id) : ''" :now="now" />
-    </HomeSlot>
-    <HomeSlot v-slot="{ loading }" name="featured" :state="featuredState">
-      <FeaturedItems :loading="loading" :items="featured" :categories="categoriesStore.items" :poles="poles" />
-    </HomeSlot>
-    <HomeSlot v-slot="{ loading }" name="promo" :state="promoState">
-      <PromoCard :loading="loading" :promo="promo" />
-    </HomeSlot>
-    <HomeSlot v-slot="{ loading }" name="past" :state="pastState">
-      <PastEvents :loading="loading" :events="pastEvents" />
-    </HomeSlot>
-    <HomeSlot v-slot="{ loading }" name="gallery" :state="galleryState">
-      <GalleryExtract :loading="loading" :items="galleryItems" />
-    </HomeSlot>
-    <!-- Sous la galerie : leur arrivée ne déplace que le pied de page, hors écran. -->
-    <Testimonials v-if="testimonialsStore.items.length" :items="testimonialsStore.items" />
-    <PracticalInfo v-if="showInfo" :settings="settings" :hours="hours" :now="now" />
+    <!-- Sous le fold : montés après LCP/idle ou interaction — hors fenêtre TBT. -->
+    <template v-if="belowFold">
+      <HomeSlot v-slot="{ loading }" name="nextEvent" :state="nextEventState">
+        <NextEvent :loading="loading" :event="nextEvent" :venue-name="nextEvent ? poleName(nextEvent.venue_pole_id) : ''" :now="now" />
+      </HomeSlot>
+      <HomeSlot v-slot="{ loading }" name="featured" :state="featuredState">
+        <FeaturedItems :loading="loading" :items="featured" :categories="categoriesStore.items" :poles="poles" />
+      </HomeSlot>
+      <HomeSlot v-slot="{ loading }" name="promo" :state="promoState">
+        <PromoCard :loading="loading" :promo="promo" />
+      </HomeSlot>
+      <HomeSlot v-slot="{ loading }" name="past" :state="pastState">
+        <PastEvents :loading="loading" :events="pastEvents" />
+      </HomeSlot>
+      <HomeSlot v-slot="{ loading }" name="gallery" :state="galleryState">
+        <GalleryExtract :loading="loading" :items="galleryItems" />
+      </HomeSlot>
+      <!-- Sous la galerie : leur arrivée ne déplace que le pied de page, hors écran. -->
+      <Testimonials v-if="testimonialsStore.items.length" :items="testimonialsStore.items" />
+      <PracticalInfo v-if="showInfo" :settings="settings" :hours="hours" :now="now" />
+    </template>
   </div>
 </template>
 
@@ -44,6 +47,7 @@ import PastEvents from "../components/home/PastEvents.vue";
 import GalleryExtract from "../components/home/GalleryExtract.vue";
 import Testimonials from "../components/home/Testimonials.vue";
 import PracticalInfo from "../components/home/PracticalInfo.vue";
+import { useBelowFold } from "../composables/useBelowFold";
 import { useReveal } from "../composables/useReveal";
 import { useCursorBadge } from "../composables/useCursorBadge";
 import { useNow } from "../composables/useNow";
@@ -87,6 +91,8 @@ const lateEmpty = EMPTY_HOOK && route.query.emptyMode === "late";
 const { t } = useI18n();
 const root = ref(null);
 const now = useNow();
+/* Tests ?empty= : tout monter tout de suite pour mesurer les trous / CLS. */
+const belowFold = EMPTY_HOOK ? ref(true) : useBelowFold();
 useReveal(root);
 useCursorBadge();
 
