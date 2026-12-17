@@ -25,7 +25,7 @@ function escapeAttr(value) {
 }
 
 export const config = {
-  matcher: ["/evenements/:path*"],
+  matcher: ["/evenements/:slug"],
 };
 
 export default async function middleware(request) {

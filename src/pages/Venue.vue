@@ -10,10 +10,13 @@
       </div>
     </header>
 
-    <section v-if="cover.src || gallery.length" class="home-section" aria-labelledby="venue-photos">
+    <section v-if="!ready || gallery.length" class="home-section" aria-labelledby="venue-photos" :aria-busy="!ready || undefined">
       <SectionHeader id="venue-photos" :eyebrow="t('venue.photosEyebrow')" :title="t('venue.photosTitle')" />
-      <ul class="venue-photos" data-reveal-stagger>
-        <li v-for="shot in gallery" :key="shot.key">
+      <ul v-if="!ready" class="venue-photos" aria-hidden="true">
+        <li v-for="n in 2" :key="n" class="venue-sk"><span class="sk-block"></span></li>
+      </ul>
+      <ul v-else class="venue-photos" data-reveal-stagger>
+        <li v-for="(shot, index) in gallery" :key="shot.key">
           <img
             :src="shot.src"
             :srcset="shot.srcset || undefined"
@@ -21,23 +24,33 @@
             :width="shot.width || 1600"
             :height="shot.height || 1000"
             :alt="shot.alt"
-            loading="lazy"
+            :loading="index === 0 ? 'eager' : 'lazy'"
+            :fetchpriority="index === 0 ? 'high' : undefined"
             decoding="async"
           />
         </li>
       </ul>
     </section>
 
-    <section v-if="eventTypes.length" class="home-section" aria-labelledby="venue-types">
+    <section v-if="!ready || eventTypes.length" class="home-section" aria-labelledby="venue-types">
       <SectionHeader id="venue-types" :eyebrow="t('venue.typesEyebrow')" :title="t('venue.typesTitle')" />
-      <ul class="venue-types">
+      <ul v-if="!ready" class="venue-types" aria-hidden="true">
+        <li v-for="n in 4" :key="n" class="venue-sk-chip"></li>
+      </ul>
+      <ul v-else class="venue-types">
         <li v-for="item in eventTypes" :key="item">{{ item }}</li>
       </ul>
     </section>
 
-    <section v-if="packages.length" class="home-section" aria-labelledby="venue-packages">
+    <section v-if="!ready || packages.length" class="home-section" aria-labelledby="venue-packages" :aria-busy="!ready || undefined">
       <SectionHeader id="venue-packages" :eyebrow="t('venue.packagesEyebrow')" :title="t('venue.packagesTitle')" />
-      <ul class="venue-packages">
+      <ul v-if="!ready" class="venue-packages" aria-hidden="true">
+        <li v-for="n in 2" :key="`sk-${n}`" class="venue-pack venue-pack-sk">
+          <div class="venue-pack-media"><span class="sk-block"></span></div>
+          <div class="venue-pack-body"><span class="sk-block venue-sk-line"></span></div>
+        </li>
+      </ul>
+      <ul v-else class="venue-packages">
         <li v-for="pack in packages" :key="pack.id || pack.slug" class="venue-pack">
           <div v-if="pack.image.src" class="venue-pack-media">
             <img
@@ -67,9 +80,12 @@
       </ul>
     </section>
 
-    <section v-if="pastShots.length" class="home-section" aria-labelledby="venue-past">
+    <section v-if="!ready || pastShots.length" class="home-section" aria-labelledby="venue-past">
       <SectionHeader id="venue-past" :eyebrow="t('venue.pastEyebrow')" :title="t('venue.pastTitle')" />
-      <ul class="venue-photos" data-reveal-stagger>
+      <ul v-if="!ready" class="venue-photos" aria-hidden="true">
+        <li v-for="n in 8" :key="n" class="venue-sk"><span class="sk-block"></span></li>
+      </ul>
+      <ul v-else class="venue-photos" data-reveal-stagger>
         <li v-for="shot in pastShots" :key="shot.key">
           <img
             :src="shot.src"
@@ -112,6 +128,7 @@ import { site } from "../config/site.js";
 import { formatFcfa, mediaSrc } from "../lib/content.js";
 import { whatsappUrl } from "../lib/whatsapp.js";
 import {
+  isSettled,
   useGalleryStore,
   usePackagesStore,
   usePolesStore,
@@ -132,6 +149,7 @@ onMounted(() => {
   [settingsStore, polesStore, packagesStore, galleryStore].forEach((store) => store.load());
 });
 
+const ready = computed(() => [polesStore, packagesStore, galleryStore].every(isSettled));
 const settings = computed(() => settingsStore.row || {});
 const venue = computed(() => polesStore.items.find((pole) => pole.kind === "espace-de-fetes") || null);
 const title = computed(() => (venue.value?.name ? `*${venue.value.name}*.` : t("venue.title")));
@@ -309,6 +327,32 @@ useHead({
 
 .venue-quote {
   scroll-margin-top: 88px;
+}
+
+.venue-sk,
+.venue-pack-media .sk-block {
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+
+.venue-sk-chip {
+  width: 108px;
+  height: 42px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.venue-sk-line {
+  display: block;
+  width: 60%;
+  height: 22px;
+  border-radius: 8px;
+}
+
+.venue-pack-sk {
+  min-height: 280px;
 }
 
 @media (min-width: 768px) {
