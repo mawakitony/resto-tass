@@ -20,8 +20,8 @@ function loadLatinExt() {
   import("@fontsource/geist-mono/latin-ext-400.css");
 }
 const scheduleLatinExt = () => {
-  if ("requestIdleCallback" in window) requestIdleCallback(loadLatinExt, { timeout: 10000 });
-  else setTimeout(loadLatinExt, 8000);
+  /* Toujours après ~10 s : un idle trop tôt recharge latin-ext pendant la mesure CLS. */
+  window.setTimeout(loadLatinExt, 10000);
 };
 if (document.readyState === "complete") scheduleLatinExt();
 else window.addEventListener("load", scheduleLatinExt, { once: true });
