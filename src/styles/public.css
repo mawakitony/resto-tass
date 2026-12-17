@@ -114,6 +114,60 @@
   }
 }
 
+/*
+ * Squelettes de l'accueil : mêmes balises et mêmes classes que le contenu final,
+ * texte de remplacement transparent → mêmes hauteurs de ligne, même retour à la ligne.
+ */
+.sk {
+  color: transparent !important;
+  border-radius: 6px;
+  background: var(--sk-color, color-mix(in srgb, var(--ink) 9%, transparent));
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  user-select: none;
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+
+.sk-block {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--sk-color, color-mix(in srgb, var(--ink) 7%, transparent));
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+
+/* Même boîte que .ui-btn (padding, police, flèche) : la largeur suit le vrai libellé. */
+.sk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 0 28px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--sk-color, color-mix(in srgb, var(--ink) 9%, transparent));
+  color: transparent;
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  user-select: none;
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+
+.sk-btn.has-arrow::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+}
+
+@keyframes sk-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
 .public-form {
   display: grid;
   gap: 14px;
@@ -174,7 +228,10 @@
   }
 
   .hero,
-  .hero * {
+  .hero *,
+  .sk,
+  .sk-block,
+  .sk-btn {
     animation: none !important;
   }
 

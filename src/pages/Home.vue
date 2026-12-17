@@ -1,15 +1,28 @@
 <template>
   <div ref="root" class="public-page home">
-    <div class="home-announce-slot" :class="{ 'is-reserved': reserveAnnounce }">
-      <AnnouncementStrip v-if="announcement" :key="announcement.id" class="home-announce" :announcement="announcement" />
+    <div v-if="announceSlot" class="home-announce-slot">
+      <AnnouncementStrip v-if="visibleAnnouncement" :key="visibleAnnouncement.id" :announcement="visibleAnnouncement" @dismiss="dismissAnnouncement" />
     </div>
-    <HomeHero :settings="settings" :poles="poles" :status="status" :ready="settingsReady" />
-    <PoleCards v-if="poles.length" :poles="poles" :hours="hours" :now="now" />
-    <NextEvent v-if="nextEvent" :event="nextEvent" :venue-name="poleName(nextEvent.venue_pole_id)" :now="now" />
-    <FeaturedItems v-if="featured.length" :items="featured" :categories="categoriesStore.items" :poles="poles" />
-    <PromoCard v-if="promo" :promo="promo" />
-    <PastEvents v-if="pastEvents.length" :events="pastEvents" />
-    <GalleryExtract v-if="galleryItems.length" :items="galleryItems" />
+    <HomeHero :settings="settings" :poles="poles" :status="status" :ready="settingsReady" :chips-ready="settingsReady && isSettled(polesStore)" />
+    <HomeSlot v-slot="{ loading }" :state="polesState">
+      <PoleCards :loading="loading" :poles="poles" :hours="hours" :now="now" />
+    </HomeSlot>
+    <HomeSlot v-slot="{ loading }" :state="nextEventState">
+      <NextEvent :loading="loading" :event="nextEvent" :venue-name="nextEvent ? poleName(nextEvent.venue_pole_id) : ''" :now="now" />
+    </HomeSlot>
+    <HomeSlot v-slot="{ loading }" :state="featuredState">
+      <FeaturedItems :loading="loading" :items="featured" :categories="categoriesStore.items" :poles="poles" />
+    </HomeSlot>
+    <HomeSlot v-slot="{ loading }" :state="promoState">
+      <PromoCard :loading="loading" :promo="promo" />
+    </HomeSlot>
+    <HomeSlot v-slot="{ loading }" :state="pastState">
+      <PastEvents :loading="loading" :events="pastEvents" />
+    </HomeSlot>
+    <HomeSlot v-slot="{ loading }" :state="galleryState">
+      <GalleryExtract :loading="loading" :items="galleryItems" />
+    </HomeSlot>
+    <!-- Sous la galerie : leur arrivée ne déplace que le pied de page, hors écran. -->
     <Testimonials v-if="testimonialsStore.items.length" :items="testimonialsStore.items" />
     <PracticalInfo v-if="showInfo" :settings="settings" :hours="hours" :now="now" />
   </div>
@@ -21,6 +34,7 @@ import { useI18n } from "vue-i18n";
 import { useHead } from "@unhead/vue";
 import AnnouncementStrip from "../components/home/AnnouncementStrip.vue";
 import HomeHero from "../components/home/HomeHero.vue";
+import HomeSlot from "../components/home/HomeSlot.vue";
 import PoleCards from "../components/home/PoleCards.vue";
 import NextEvent from "../components/home/NextEvent.vue";
 import FeaturedItems from "../components/home/FeaturedItems.vue";
@@ -35,6 +49,7 @@ import { useNow } from "../composables/useNow";
 import { site } from "../config/site.js";
 import { hasHours, openStatus, parseHours } from "../lib/hours.js";
 import {
+  isSettled,
   useEventsStore,
   useGalleryStore,
   useMenuCategoriesStore,
@@ -66,7 +81,7 @@ const promotionsStore = usePromotionsStore();
 const testimonialsStore = useTestimonialsStore();
 
 const settings = computed(() => settingsStore.row || {});
-const settingsReady = computed(() => settingsStore.status === "ready" || settingsStore.status === "fallback");
+const settingsReady = computed(() => isSettled(settingsStore));
 const hours = computed(() => parseHours(settings.value.opening_hours));
 const status = computed(() => openStatus(hours.value, now.value));
 const poles = computed(() => polesStore.items);
@@ -111,10 +126,6 @@ function activePromotion(placement) {
 
 const promo = computed(() => activePromotion("accueil"));
 
-const storesLoading = computed(() =>
-  [settingsStore, promotionsStore].some((store) => store.status === "idle" || store.status === "loading")
-);
-
 const announcement = computed(() => {
   const text = (settings.value.announcement_text || "").trim();
   if (text) {
@@ -129,14 +140,56 @@ const announcement = computed(() => {
   return { id: `promo-${banner.id || banner.slug}`, title: banner.title, text: banner.body, link: banner.link_url || "" };
 });
 
-/** Réserve la place du bandeau pendant le chargement pour éviter un CLS. */
-const reserveAnnounce = computed(() => storesLoading.value || Boolean(announcement.value));
+const ANNOUNCE_DISMISSED = "announce:";
+
+function announcementDismissed(id) {
+  try {
+    return sessionStorage.getItem(`${ANNOUNCE_DISMISSED}${id}`) === "1";
+  } catch {
+    return false;
+  }
+}
+
+const announceSettled = computed(() => isSettled(settingsStore) && isSettled(promotionsStore));
+const visibleAnnouncement = computed(() =>
+  announcement.value && !announcementDismissed(announcement.value.id) ? announcement.value : null
+);
+
+/**
+ * Place du bandeau décidée avant le premier rendu : connue → seulement s'il y a une annonce ;
+ * inconnue → réservée (hauteur fixe) et conservée même si l'annonce s'avère absente.
+ * Seule la fermeture par l'utilisateur la retire.
+ */
+const announceSlot = ref(announceSettled.value ? Boolean(visibleAnnouncement.value) : true);
+
+function dismissAnnouncement() {
+  try {
+    sessionStorage.setItem(`${ANNOUNCE_DISMISSED}${announcement.value?.id}`, "1");
+  } catch {
+    /* navigation privée */
+  }
+  announceSlot.value = false;
+}
 
 const galleryItems = computed(() =>
   galleryStore.items
     .filter((item) => (item.type === "video" ? item.video?.path && item.video?.poster?.path : item.image?.path))
     .slice(0, GALLERY_MAX)
 );
+
+function sectionState(stores, hasContent) {
+  return computed(() => {
+    if (!stores.every(isSettled)) return "loading";
+    return hasContent() ? "ready" : "empty";
+  });
+}
+
+const polesState = sectionState([polesStore, settingsStore], () => poles.value.length > 0);
+const nextEventState = sectionState([eventsStore, polesStore], () => Boolean(nextEvent.value));
+const featuredState = sectionState([itemsStore, categoriesStore, polesStore], () => featured.value.length > 0);
+const promoState = sectionState([promotionsStore], () => Boolean(promo.value));
+const pastState = sectionState([eventsStore], () => pastEvents.value.length > 0);
+const galleryState = sectionState([galleryStore], () => galleryItems.value.length > 0);
 
 const showInfo = computed(() => {
   const value = settings.value;
@@ -161,16 +214,19 @@ useHead({
   padding-bottom: 24px;
 }
 
+/* Hauteur fixe, vide ou pleine : l'annonce ne pousse jamais le contenu. */
 .home-announce-slot {
+  --announce-h: 52px;
+  --announce-lines: 2;
+  height: var(--announce-h);
   margin-top: 8px;
   margin-bottom: calc(24px - var(--home-gap));
 }
 
-.home-announce-slot.is-reserved {
-  min-height: 52px;
-}
-
-.home-announce {
-  margin: 0;
+@media (max-width: 639px) {
+  .home-announce-slot {
+    --announce-h: 64px;
+    --announce-lines: 3;
+  }
 }
 </style>

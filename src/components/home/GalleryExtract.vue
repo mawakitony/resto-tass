@@ -1,10 +1,15 @@
 <template>
-  <section class="home-section" aria-labelledby="home-gallery">
+  <section class="home-section" aria-labelledby="home-gallery" :aria-busy="loading || undefined">
     <div class="section-head">
       <SectionHeader id="home-gallery" :eyebrow="t('home.gallery.eyebrow')" :title="t('home.gallery.title')" />
       <Button class="section-head-cta" variant="ghost" to="/galerie" arrow>{{ t("home.gallery.all") }}</Button>
     </div>
-    <ul class="masonry" @pointerenter.once="preload" @focusin.once="preload">
+    <ul v-if="loading" class="masonry" aria-hidden="true">
+      <li v-for="(ratio, index) in homeSkeleton.gallery" :key="index" class="tile">
+        <span class="tile-btn tile-sk" :style="{ aspectRatio: ratio }"><span class="sk-block"></span></span>
+      </li>
+    </ul>
+    <ul v-else class="masonry" @pointerenter.once="preload" @focusin.once="preload">
       <li v-for="(tile, index) in tiles" :key="tile.key" class="tile">
         <button type="button" class="tile-btn" data-cursor="open" :aria-label="tile.label" @click="open(index)">
           <img
@@ -33,9 +38,11 @@ import { useI18n } from "vue-i18n";
 import Button from "../ui/Button.vue";
 import SectionHeader from "../ui/SectionHeader.vue";
 import { assetUrl, mediaSrc } from "../../lib/content.js";
+import { homeSkeleton } from "../../lib/skeleton.js";
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
+  loading: { type: Boolean, default: false },
 });
 
 const loadLightbox = () => import("../Lightbox.vue");
@@ -120,6 +127,10 @@ function move(direction) {
   width: 100%;
   height: auto;
   transition: transform 0.8s var(--ease);
+}
+
+.tile-sk {
+  cursor: default;
 }
 
 .tile-btn:focus-visible {

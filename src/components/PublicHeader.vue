@@ -36,15 +36,17 @@
       </nav>
       <div class="site-tools">
         <RouterLink
-          v-if="openParts"
           to="/#infos"
           class="open-pill"
-          :class="openStatusValue.open ? 'is-open' : 'is-closed'"
-          :aria-label="openLabel"
-          :title="openLabel"
+          :class="pillClass"
+          :aria-label="openLabel || undefined"
+          :title="openLabel || undefined"
         >
           <span class="open-dot" aria-hidden="true"></span>
-          <span aria-hidden="true">{{ openParts.main }}<span v-if="openParts.detail" class="open-detail"> · {{ openParts.detail }}</span></span>
+          <span class="open-text" aria-hidden="true">
+            <span v-for="sample in pillSamples" :key="sample.key" class="open-sizer" :class="{ 'is-bold': sample.bold }">{{ sample.main }}<span v-if="sample.detail" class="open-detail"> · {{ sample.detail }}</span></span>
+            <span v-if="openParts" class="open-label">{{ openParts.main }}<span v-if="openParts.detail" class="open-detail"> · {{ openParts.detail }}</span></span>
+          </span>
         </RouterLink>
         <ThemeToggle class="theme-desktop" />
         <Button to="/reserver" arrow>{{ t("site.book") }}</Button>
@@ -85,8 +87,8 @@ import ThemeToggle from "./ThemeToggle.vue";
 import { mobileMenuOpen } from "../composables/mobileChrome";
 import { useNow } from "../composables/useNow";
 import { site } from "../config/site.js";
-import { formatOpenLabel, openLabelParts, openStatus, parseHours } from "../lib/hours.js";
-import { useSettingsStore } from "../stores";
+import { DAY_KEYS, formatOpenLabel, openLabelParts, openStatus, parseHours } from "../lib/hours.js";
+import { isSettled, useSettingsStore } from "../stores";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -98,6 +100,25 @@ const hours = computed(() => parseHours(settingsStore.row?.opening_hours));
 const openStatusValue = computed(() => openStatus(hours.value, now.value));
 const openParts = computed(() => openLabelParts(openStatusValue.value, t));
 const openLabel = computed(() => formatOpenLabel(openStatusValue.value, t));
+const pillClass = computed(() => {
+  if (!isSettled(settingsStore) || !openParts.value) return "is-pending";
+  return openStatusValue.value.open ? "is-open" : "is-closed";
+});
+
+/**
+ * Tous les libellés possibles, empilés invisibles dans la même cellule de grille :
+ * la pastille prend d'emblée la largeur du plus long et ne bouge plus quand le texte change.
+ */
+const pillSamples = computed(() => {
+  const time = "00\u00a0h\u00a000";
+  const closed = t("hours.closed");
+  return [
+    { key: "open", main: t("hours.open"), detail: "", bold: true },
+    { key: "today", main: closed, detail: t("hours.opensToday", { time }) },
+    { key: "tomorrow", main: closed, detail: t("hours.opensTomorrow", { time }) },
+    ...DAY_KEYS.map((day) => ({ key: day, main: closed, detail: t("hours.opensOn", { day: t(`hours.daysInline.${day}`), time }) })),
+  ];
+});
 
 function closeMenu() {
   open.value = false;
@@ -239,12 +260,35 @@ onUnmounted(() => {
   background: color-mix(in srgb, var(--paper) 72%, transparent);
   color: var(--ink-soft);
   font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Réservée mais invisible tant que les horaires ne sont pas connus (ou absents). */
+.open-pill.is-pending {
+  visibility: hidden;
 }
 
 .open-pill.is-open {
   border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
   color: var(--accent-text);
+}
+
+.open-text {
+  display: inline-grid;
+}
+
+.open-text > * {
+  grid-area: 1 / 1;
+}
+
+.open-sizer {
+  visibility: hidden;
+  font-weight: 400;
+}
+
+.open-sizer.is-bold,
+.open-pill.is-open .open-label {
   font-weight: 600;
 }
 
@@ -269,7 +313,9 @@ onUnmounted(() => {
   display: none;
 }
 
-@media (min-width: 1280px), (min-width: 520px) and (max-width: 1100px) {
+/* Le détail réserve la largeur du libellé le plus long : il ne tient qu'entre 640 et 1100 px
+   (au-delà, la barre de 1180 px partage la place avec la navigation). */
+@media (min-width: 640px) and (max-width: 1100px) {
   .open-detail {
     display: inline;
   }

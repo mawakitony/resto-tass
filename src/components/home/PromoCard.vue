@@ -1,5 +1,17 @@
 <template>
-  <section class="home-section" aria-labelledby="home-promo">
+  <section v-if="loading" class="home-section" aria-busy="true">
+    <article class="promo" aria-hidden="true">
+      <div class="promo-media"><span class="sk-block" :style="{ aspectRatio: shape.imageRatio }"></span></div>
+      <div class="promo-body">
+        <Eyebrow>{{ t("home.promo.eyebrow") }}</Eyebrow>
+        <h2 class="promo-title"><span class="sk">{{ ph(shape.title) }}</span></h2>
+        <p class="public-copy"><span class="sk">{{ ph(shape.body) }}</span></p>
+        <p class="promo-until"><span class="sk">{{ ph(shape.until) }}</span></p>
+        <div class="public-actions"><span class="sk-btn has-arrow">{{ t("home.promo.cta") }}</span></div>
+      </div>
+    </article>
+  </section>
+  <section v-else class="home-section" aria-labelledby="home-promo">
     <article class="promo" data-reveal>
       <div v-if="image.src" class="promo-media">
         <img
@@ -33,16 +45,19 @@ import Button from "../ui/Button.vue";
 import Eyebrow from "../ui/Eyebrow.vue";
 import { mediaSrc } from "../../lib/content.js";
 import { formatDay } from "../../lib/hours.js";
+import { homeSkeleton, ph } from "../../lib/skeleton.js";
 
 const props = defineProps({
-  promo: { type: Object, required: true },
+  promo: { type: Object, default: null },
+  loading: { type: Boolean, default: false },
 });
 
 const { t, locale } = useI18n();
-const image = computed(() => mediaSrc(props.promo.image));
-const until = computed(() => formatDay(props.promo.ends_at, locale.value, { weekday: null }));
+const shape = homeSkeleton.promo;
+const image = computed(() => mediaSrc(props.promo?.image));
+const until = computed(() => formatDay(props.promo?.ends_at, locale.value, { weekday: null }));
 const link = computed(() => {
-  const url = props.promo.link_url;
+  const url = props.promo?.link_url;
   if (!url) return null;
   return url.startsWith("/") ? { to: url } : { href: url };
 });

@@ -1,23 +1,72 @@
+/*
+ * Polices de repli calées sur les métriques de Geist / Fraunces (node scripts/font-metrics.mjs) :
+ * même largeur moyenne (size-adjust) et même ascendante / descendante, pour que le H1
+ * ne bouge pas au chargement des webfonts. Une face par graisse : le 600 est comparé à un gras.
+ * Si Arial / Georgia manquent (Android), la famille suivante (Roboto) prend le relais.
+ */
 @font-face {
   font-family: "Geist Fallback";
-  src: local("Arial");
-  font-weight: 100 900;
+  src: local("Arial"), local("ArialMT");
+  font-weight: 100 500;
   font-style: normal;
-  size-adjust: 110.7%;
-  ascent-override: 91.4%;
-  descent-override: 22%;
+  size-adjust: 103.55%;
+  ascent-override: 97.05%;
+  descent-override: 28.49%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 101.43%;
+  ascent-override: 99.08%;
+  descent-override: 29.08%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Fallback Roboto";
+  src: local("Roboto"), local("Roboto-Regular"), local("Roboto Regular");
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 104.74%;
+  ascent-override: 95.96%;
+  descent-override: 28.17%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Fallback Roboto";
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 106.49%;
+  ascent-override: 94.38%;
+  descent-override: 27.7%;
   line-gap-override: 0%;
 }
 
 @font-face {
   font-family: "Fraunces Fallback";
-  src: local("Georgia");
+  src: local("Georgia Italic"), local("Georgia-Italic");
   font-weight: 400;
   font-style: italic;
-  /* Métriques calées pour limiter le CLS du mot italique du H1. */
-  size-adjust: 98.5%;
-  ascent-override: 92%;
-  descent-override: 24%;
+  size-adjust: 100.8%;
+  ascent-override: 97.02%;
+  descent-override: 25.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback";
+  src: local("Courier New"), local("CourierNewPSMT");
+  font-weight: 400;
+  font-style: normal;
+  size-adjust: 99.98%;
+  ascent-override: 100.52%;
+  descent-override: 29.5%;
   line-gap-override: 0%;
 }
 
@@ -76,10 +125,10 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --radius-card: 24px;
   --radius-pill: 999px;
-  --font-display: "Geist", "Geist Fallback", "Segoe UI", sans-serif;
-  --font-body: "Geist", "Geist Fallback", "Segoe UI", sans-serif;
+  --font-display: "Geist", "Geist Fallback", "Geist Fallback Roboto", "Segoe UI", sans-serif;
+  --font-body: "Geist", "Geist Fallback", "Geist Fallback Roboto", "Segoe UI", sans-serif;
   --font-serif: "Fraunces", "Fraunces Fallback", "Times New Roman", serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
 }
 
 html[data-theme="dark"] {

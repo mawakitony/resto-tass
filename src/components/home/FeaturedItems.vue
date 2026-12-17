@@ -1,10 +1,21 @@
 <template>
-  <section class="home-section" aria-labelledby="home-featured">
+  <section class="home-section" aria-labelledby="home-featured" :aria-busy="loading || undefined">
     <div class="section-head">
       <SectionHeader id="home-featured" :eyebrow="t('home.featured.eyebrow')" :title="t('home.featured.title')" />
       <Button class="section-head-cta" variant="ghost" to="/carte" arrow>{{ t("home.featured.seeMenu") }}</Button>
     </div>
-    <ul class="dishes" data-reveal-stagger>
+    <ul v-if="loading" class="dishes" aria-hidden="true">
+      <li v-for="(dish, index) in skeleton" :key="index" class="dish">
+        <div class="dish-media"><span class="sk-block"></span></div>
+        <div class="dish-body">
+          <p class="dish-pole"><span class="sk">{{ ph(dish.pole) }}</span></p>
+          <h3 class="dish-name"><span class="sk">{{ ph(dish.name) }}</span></h3>
+          <p class="dish-desc"><span class="sk">{{ ph(dish.description) }}</span></p>
+        </div>
+        <p class="dish-price"><span class="sk">{{ ph(dish.price) }}</span></p>
+      </li>
+    </ul>
+    <ul v-else class="dishes" data-reveal-stagger>
       <li v-for="dish in dishes" :key="dish.key" class="dish" :class="{ 'is-out': dish.out }">
         <div class="dish-media">
           <img
@@ -37,14 +48,17 @@ import { useI18n } from "vue-i18n";
 import Button from "../ui/Button.vue";
 import SectionHeader from "../ui/SectionHeader.vue";
 import { formatFcfa, mediaSrc } from "../../lib/content.js";
+import { homeSkeleton, ph } from "../../lib/skeleton.js";
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
   categories: { type: Array, default: () => [] },
   poles: { type: Array, default: () => [] },
+  loading: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
+const skeleton = homeSkeleton.featured;
 
 const dishes = computed(() => {
   const poleById = new Map(props.poles.map((pole) => [pole.id, pole.name]));

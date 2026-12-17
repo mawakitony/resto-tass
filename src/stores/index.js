@@ -1,6 +1,8 @@
 import { ref } from "vue";
 import { defineStore } from "pinia";
 import { defineContentStore } from "./defineContent";
+
+export { isSettled } from "./defineContent";
 import { fallbackBundle } from "../data/fallback";
 import { fetchCount } from "../lib/content";
 
@@ -57,10 +59,34 @@ export const useTestimonialsStore = defineContentStore("testimonials", {
   fallback: () => fallbackBundle.testimonials,
 });
 
-/** Bandeau « Site en préparation » tant qu'un slug demo-* est publié. */
+const DEMO_HINT_KEY = "demo-banner";
+
+function readDemoHint() {
+  try {
+    const value = localStorage.getItem(DEMO_HINT_KEY);
+    return value === "1" ? true : value === "0" ? false : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDemoHint(active) {
+  try {
+    localStorage.setItem(DEMO_HINT_KEY, active ? "1" : "0");
+  } catch {
+    /* stockage indisponible */
+  }
+}
+
+/**
+ * Bandeau « Site en préparation » tant qu'un slug demo-* est publié.
+ * `hint` = dernière valeur connue (visite précédente), lue avant le premier rendu
+ * pour décider s'il faut réserver la place du bandeau.
+ */
 export const useDemoFlagStore = defineStore("demoFlag", () => {
   const active = ref(false);
   const status = ref("idle");
+  const hint = readDemoHint();
   let pending = null;
 
   async function load() {
@@ -70,13 +96,13 @@ export const useDemoFlagStore = defineStore("demoFlag", () => {
     pending = (async () => {
       try {
         const tables = ["poles", "menu_categories", "menu_items", "events", "gallery_items", "promotions", "packages"];
-        const counts = await Promise.all(tables.map((table) => fetchCount(table).catch(() => 0)));
+        const counts = await Promise.all(tables.map((table) => fetchCount(table).catch(() => null)));
         active.value = counts.some((n) => n > 0);
-        status.value = "ready";
+        if (counts.some((n) => n != null)) writeDemoHint(active.value);
       } catch {
         active.value = false;
-        status.value = "ready";
       } finally {
+        status.value = "ready";
         pending = null;
       }
     })();
@@ -88,7 +114,7 @@ export const useDemoFlagStore = defineStore("demoFlag", () => {
     pending = null;
   }
 
-  return { active, status, load, invalidate };
+  return { active, status, hint, load, invalidate };
 });
 
 const publicStores = [

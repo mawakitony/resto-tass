@@ -8,14 +8,16 @@
         <Button to="/carte" variant="ghost">{{ t("home.ctaMenu") }}</Button>
       </div>
       <ul class="hero-chips" :aria-label="t('home.chipsLabel')">
-        <li v-if="settings.neighborhood" class="chip">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.6" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>
-          {{ settings.neighborhood }}
-        </li>
-        <li v-if="statusLabel" class="chip is-status" :class="status.open ? 'is-open' : 'is-closed'">
-          <span class="chip-dot" aria-hidden="true"></span>{{ statusLabel }}
-        </li>
-        <li v-for="pole in poles" :key="pole.id || pole.slug" class="chip">{{ pole.name }}</li>
+        <template v-if="chipsReady">
+          <li v-if="settings.neighborhood" class="chip">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.6" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>
+            {{ settings.neighborhood }}
+          </li>
+          <li v-if="statusLabel" class="chip is-status" :class="status.open ? 'is-open' : 'is-closed'">
+            <span class="chip-dot" aria-hidden="true"></span>{{ statusLabel }}
+          </li>
+          <li v-for="pole in poles" :key="pole.id || pole.slug" class="chip">{{ pole.name }}</li>
+        </template>
       </ul>
     </div>
 
@@ -74,6 +76,8 @@ const props = defineProps({
   poles: { type: Array, default: () => [] },
   status: { type: Object, default: null },
   ready: { type: Boolean, default: false },
+  /* Pastilles affichées d'un bloc : une arrivée en deux temps ferait glisser les premières. */
+  chipsReady: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -176,11 +180,15 @@ onBeforeUnmount(() => {
   text-wrap: pretty;
 }
 
+/* Place réservée pour les pastilles (quartier, statut, pôles) qui arrivent avec les données :
+   3 rangées sur mobile, 2 au-delà. Sur grand écran la colonne est centrée verticalement,
+   une hauteur variable ferait bouger le H1. */
 .hero-chips {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   gap: 8px;
-  min-height: 84px;
+  min-height: 124px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -306,7 +314,7 @@ onBeforeUnmount(() => {
 
 @media (min-width: 640px) {
   .hero-chips {
-    min-height: 0;
+    min-height: 80px;
   }
 }
 

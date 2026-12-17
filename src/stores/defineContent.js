@@ -4,10 +4,11 @@ import { fetchPublished } from "../lib/content";
 
 export function defineContentStore(id, { table, single = false, select, order, extra, fallback }) {
   return defineStore(id, () => {
-    const items = ref([]);
-    const row = ref(null);
+    /* Données de repli dès la création : le premier rendu ne voit jamais `null`. */
+    const items = ref(single ? [] : fallback());
+    const row = ref(single ? fallback() : null);
     const status = ref("idle");
-    const origin = ref("remote");
+    const origin = ref("local");
     let pending = null;
 
     async function load() {
@@ -40,4 +41,8 @@ export function defineContentStore(id, { table, single = false, select, order, e
 
     return { items, row, status, origin, load, invalidate };
   });
+}
+
+export function isSettled(store) {
+  return store.status === "ready" || store.status === "fallback";
 }

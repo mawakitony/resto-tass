@@ -1,22 +1,27 @@
 <template>
-  <aside v-if="!dismissed" class="announce" :aria-label="t('home.announcement.label')">
+  <aside class="announce" :aria-label="t('home.announcement.label')">
     <span class="announce-dot" aria-hidden="true"></span>
-    <p class="announce-text">
+    <p class="announce-text" :title="fullText">
       <strong v-if="announcement.title">{{ announcement.title }}</strong>
+      {{ " " }}
       <span v-if="announcement.text">{{ announcement.text }}</span>
     </p>
-    <RouterLink v-if="internal" class="announce-link" :to="announcement.link">{{ t("home.announcement.more") }}</RouterLink>
+    <RouterLink v-if="internal" class="announce-link" :to="announcement.link">
+      <span class="announce-link-text">{{ t("home.announcement.more") }}</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </RouterLink>
     <a v-else-if="announcement.link" class="announce-link" :href="announcement.link" target="_blank" rel="noopener noreferrer">
-      {{ t("home.announcement.more") }}
+      <span class="announce-link-text">{{ t("home.announcement.more") }}</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </a>
-    <button type="button" class="announce-close" :aria-label="t('home.announcement.dismiss')" @click="dismiss">
+    <button type="button" class="announce-close" :aria-label="t('home.announcement.dismiss')" @click="emit('dismiss')">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
     </button>
   </aside>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
 
@@ -24,41 +29,27 @@ const props = defineProps({
   announcement: { type: Object, required: true },
 });
 
+const emit = defineEmits(["dismiss"]);
+
 const { t } = useI18n();
-const storageKey = `announce:${props.announcement.id}`;
-const dismissed = ref(readDismissed());
 const internal = computed(() => typeof props.announcement.link === "string" && props.announcement.link.startsWith("/"));
-
-function readDismissed() {
-  try {
-    return sessionStorage.getItem(storageKey) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function dismiss() {
-  dismissed.value = true;
-  try {
-    sessionStorage.setItem(storageKey, "1");
-  } catch {
-    /* navigation privée */
-  }
-}
+const fullText = computed(() => [props.announcement.title, props.announcement.text].filter(Boolean).join(" — "));
 </script>
 
 <style scoped>
+/* Hauteur imposée par l'emplacement réservé (--announce-h) : le texte est tronqué, jamais agrandi. */
 .announce {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
-  min-height: 52px;
-  padding: 8px 8px 8px 18px;
+  gap: 12px;
+  height: 100%;
+  padding: 4px 4px 4px 18px;
+  overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
   border-radius: 20px;
   background: color-mix(in srgb, var(--accent) 9%, var(--paper));
   color: var(--ink);
+  box-sizing: border-box;
 }
 
 .announce-dot {
@@ -70,14 +61,16 @@ function dismiss() {
 }
 
 .announce-text {
-  display: flex;
-  flex: 1 1 200px;
-  flex-wrap: wrap;
-  gap: 2px 8px;
+  display: -webkit-box;
+  flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.4;
+  overflow: hidden;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--announce-lines, 2);
+  line-clamp: var(--announce-lines, 2);
 }
 
 .announce-text strong {
@@ -90,13 +83,22 @@ function dismiss() {
 
 .announce-link {
   display: inline-flex;
+  flex: none;
   align-items: center;
+  gap: 6px;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 6px;
+  justify-content: center;
   color: var(--accent-text);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.announce-link svg {
+  width: 16px;
+  height: 16px;
 }
 
 .announce-close {
@@ -122,5 +124,26 @@ function dismiss() {
 .announce-link:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .announce {
+    gap: 8px;
+    padding-left: 14px;
+  }
+
+  .announce-text {
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  .announce-link-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
 }
 </style>

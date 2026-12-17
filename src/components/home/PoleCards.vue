@@ -1,7 +1,18 @@
 <template>
-  <section class="home-section" aria-labelledby="home-poles">
+  <section class="home-section" aria-labelledby="home-poles" :aria-busy="loading || undefined">
     <SectionHeader id="home-poles" :eyebrow="t('home.poles.eyebrow')" :title="t('home.poles.title')" />
-    <ul class="poles" :class="{ 'is-five': cards.length === 5 }" data-reveal-stagger>
+    <ul v-if="loading" class="poles" :class="{ 'is-five': skeleton.length === 5 }" aria-hidden="true">
+      <li v-for="(card, index) in skeleton" :key="index" class="pole">
+        <Card>
+          <template #media><span class="sk-block"></span></template>
+          <p class="pole-hours"><span class="sk">{{ ph(homeSkeleton.poleHours) }}</span></p>
+          <h3 class="pole-name"><span class="sk">{{ ph(card.name) }}</span></h3>
+          <p class="pole-tagline"><span class="sk">{{ ph(card.tagline) }}</span></p>
+          <span class="pole-cta"><span class="sk">{{ t("home.poles.seeMenu") }}</span><svg viewBox="0 0 16 16" width="16" height="16"></svg></span>
+        </Card>
+      </li>
+    </ul>
+    <ul v-else class="poles" :class="{ 'is-five': cards.length === 5 }" data-reveal-stagger>
       <li v-for="card in cards" :key="card.key" class="pole">
         <Card>
           <template #media>
@@ -42,14 +53,17 @@ import Card from "../ui/Card.vue";
 import SectionHeader from "../ui/SectionHeader.vue";
 import { mediaSrc } from "../../lib/content.js";
 import { formatRanges, hasHours, parseHours, todayRanges } from "../../lib/hours.js";
+import { homeSkeleton, ph } from "../../lib/skeleton.js";
 
 const props = defineProps({
   poles: { type: Array, default: () => [] },
   hours: { type: Object, default: null },
   now: { type: Number, required: true },
+  loading: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
+const skeleton = homeSkeleton.poles;
 const MENU_KINDS = ["bar", "restaurant", "patisserie", "fast-food"];
 
 function linkFor(pole) {
