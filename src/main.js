@@ -20,8 +20,8 @@ function loadLatinExt() {
   import("@fontsource/geist-mono/latin-ext-400.css");
 }
 const scheduleLatinExt = () => {
-  if ("requestIdleCallback" in window) requestIdleCallback(loadLatinExt, { timeout: 4000 });
-  else setTimeout(loadLatinExt, 1800);
+  if ("requestIdleCallback" in window) requestIdleCallback(loadLatinExt, { timeout: 10000 });
+  else setTimeout(loadLatinExt, 8000);
 };
 if (document.readyState === "complete") scheduleLatinExt();
 else window.addEventListener("load", scheduleLatinExt, { once: true });
