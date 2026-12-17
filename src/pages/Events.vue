@@ -61,6 +61,7 @@ import EventCard from "../components/events/EventCard.vue";
 import { useReveal } from "../composables/useReveal";
 import { useNow } from "../composables/useNow";
 import { site } from "../config/site.js";
+import { bootstrap, hasSnapshot } from "../lib/bootstrap.js";
 import { mediaSrc } from "../lib/content.js";
 import { entryLabel, isUpcoming } from "../lib/events.js";
 import { formatDay, formatTimeOf } from "../lib/hours.js";
@@ -82,7 +83,6 @@ onMounted(() => {
   [eventsStore, polesStore, settingsStore].forEach((store) => store.load());
 });
 
-const loading = computed(() => !isSettled(eventsStore));
 const waHref = computed(() => whatsappUrl(settingsStore.row?.whatsapp));
 const poleNames = computed(() => new Map(polesStore.items.map((pole) => [pole.id, pole.name])));
 
@@ -103,19 +103,30 @@ function toCard(event, past) {
   };
 }
 
-const upcoming = computed(() =>
-  eventsStore.items
+/** Premier à venir depuis l'instantané : affichable avant la réponse Supabase (LCP). */
+const seededUpcoming = computed(() => {
+  const event = bootstrap.nextEvent;
+  if (!hasSnapshot || !event?.slug || !isUpcoming(event, now.value)) return [];
+  return [toCard(event, false)];
+});
+
+const loading = computed(() => !isSettled(eventsStore) && !seededUpcoming.value.length);
+
+const upcoming = computed(() => {
+  if (!isSettled(eventsStore)) return seededUpcoming.value;
+  return eventsStore.items
     .filter((event) => isUpcoming(event, now.value))
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
-    .map((event) => toCard(event, false))
-);
+    .map((event) => toCard(event, false));
+});
 
-const past = computed(() =>
-  eventsStore.items
+const past = computed(() => {
+  if (!isSettled(eventsStore)) return [];
+  return eventsStore.items
     .filter((event) => !isUpcoming(event, now.value))
     .sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at))
-    .map((event) => toCard(event, true))
-);
+    .map((event) => toCard(event, true));
+});
 
 useHead({
   title: computed(() => t("events.metaTitle", { name: site.name, city: site.city })),

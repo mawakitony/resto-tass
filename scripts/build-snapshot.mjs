@@ -31,7 +31,17 @@ const SETTINGS_FIELDS = [
   "announcement_ends_at",
 ];
 const PROMOTION_FIELDS = ["id", "slug", "title", "body", "link_url", "placements", "starts_at", "ends_at"];
-const EVENT_FIELDS = ["slug", "title", "starts_at", "ends_at"];
+const EVENT_FIELDS = [
+  "slug",
+  "title",
+  "subtitle",
+  "starts_at",
+  "ends_at",
+  "venue_label",
+  "prix_entree_fcfa",
+  "poster",
+  "cover_image",
+];
 const DEV_TTL_MS = 30_000;
 
 /** Repli quand la base est injoignable : aucune place de bandeau réservée. */
@@ -153,10 +163,24 @@ export function bootstrapSnapshotPlugin() {
     transformIndexHtml: {
       order: "post",
       async handler(html) {
-        const script = `<script>window.__RESTO_BOOTSTRAP__=${serializeSnapshot(await current())}</script>`;
+        const snapshot = await current();
+        const script = `<script>window.__RESTO_BOOTSTRAP__=${serializeSnapshot(snapshot)}</script>`;
+        const poster = snapshot.nextEvent?.poster || snapshot.nextEvent?.cover_image;
+        const posterPath = typeof poster?.sm_path === "string" ? poster.sm_path : typeof poster?.path === "string" ? poster.path : "";
+        const base = String(env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+        const posterHref =
+          posterPath && base
+            ? /^https?:\/\//i.test(posterPath)
+              ? posterPath
+              : `${base}/storage/v1/object/public/media/${posterPath.replace(/^\/+/, "")}`
+            : "";
+        const preload = posterHref
+          ? `<link rel="preload" as="image" href="${posterHref.replace(/"/g, "&quot;")}" fetchpriority="high">\n    `
+          : "";
+        const inject = `${preload}${script}`;
         const entry = html.search(/<script type="module"/);
-        if (entry === -1) return html.replace("</head>", `  ${script}\n  </head>`);
-        return `${html.slice(0, entry)}${script}\n    ${html.slice(entry)}`;
+        if (entry === -1) return html.replace("</head>", `  ${inject}\n  </head>`);
+        return `${html.slice(0, entry)}${inject}\n    ${html.slice(entry)}`;
       },
     },
   };
