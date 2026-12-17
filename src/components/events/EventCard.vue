@@ -10,7 +10,8 @@
         :height="card.image.height || 1600"
         :alt="card.image.alt"
         :style="focus"
-        loading="lazy"
+        :loading="priority ? 'eager' : 'lazy'"
+        :fetchpriority="priority ? 'high' : undefined"
         decoding="async"
       />
       <span v-else class="ev-media-empty" aria-hidden="true">{{ card.title }}</span>
@@ -40,6 +41,8 @@ import { useI18n } from "vue-i18n";
 const props = defineProps({
   card: { type: Object, required: true },
   compact: { type: Boolean, default: false },
+  /** Première carte visible : LCP — eager + fetchpriority high. */
+  priority: { type: Boolean, default: false },
 });
 const { t } = useI18n();
 

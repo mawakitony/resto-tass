@@ -26,8 +26,8 @@
       <section class="home-section" aria-labelledby="events-upcoming">
         <SectionHeader id="events-upcoming" :eyebrow="t('events.upcoming.eyebrow')" :title="t('events.upcoming.title')" />
         <ul v-if="upcoming.length" class="events-grid" data-reveal-stagger>
-          <li v-for="card in upcoming" :key="card.slug">
-            <EventCard :card="card" />
+          <li v-for="(card, index) in upcoming" :key="card.slug">
+            <EventCard :card="card" :priority="index === 0" />
           </li>
         </ul>
         <div v-else class="events-empty">
@@ -65,7 +65,7 @@ import { mediaSrc } from "../lib/content.js";
 import { entryLabel, isUpcoming } from "../lib/events.js";
 import { formatDay, formatTimeOf } from "../lib/hours.js";
 import { whatsappUrl } from "../lib/whatsapp.js";
-import { isSettled, useEventMediaStore, useEventsStore, usePolesStore, useSettingsStore } from "../stores";
+import { isSettled, useEventsStore, usePolesStore, useSettingsStore } from "../stores";
 
 const { t, locale } = useI18n();
 const root = ref(null);
@@ -74,13 +74,12 @@ const dev = import.meta.env.DEV;
 useReveal(root);
 
 const eventsStore = useEventsStore();
-const eventMediaStore = useEventMediaStore();
 const polesStore = usePolesStore();
 const settingsStore = useSettingsStore();
 
 onMounted(() => {
   /* Arrivée directe sur /evenements : l'accueil charge ces stores en différé. */
-  [eventsStore, eventMediaStore, polesStore, settingsStore].forEach((store) => store.load());
+  [eventsStore, polesStore, settingsStore].forEach((store) => store.load());
 });
 
 const loading = computed(() => !isSettled(eventsStore));
