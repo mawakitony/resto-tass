@@ -282,13 +282,18 @@ async function main() {
   }));
   await upsertBySlug("menu_items", items);
 
-  const now = Date.now();
-  const day = 24 * 60 * 60 * 1000;
+  /** Heure ronde en Africa/Lome (UTC+0 toute l'année). */
+  function lomeAt(dayOffset, hour, minute = 0) {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() + dayOffset);
+    date.setUTCHours(hour, minute, 0, 0);
+    return date.toISOString();
+  }
   const events = await upsertBySlug("events", [
-    { slug: "demo-soiree-live", position: 1, title: "Soirée live", subtitle: "Musique et cocktails", starts_at: new Date(now + 5 * day).toISOString(), ends_at: new Date(now + 5 * day + 5 * 3600000).toISOString(), venue_pole_id: poleBySlug["demo-bar"].id, venue_label: "Bar", poster: images["party-1"], cover_image: images["party-1"], description: "Une soirée avec DJ et cocktails signature.", prix_entree_fcfa: 2000 },
-    { slug: "demo-brunch", position: 2, title: "Brunch du dimanche", subtitle: "Buffet et pâtisserie", starts_at: new Date(now + 12 * day).toISOString(), ends_at: new Date(now + 12 * day + 4 * 3600000).toISOString(), venue_pole_id: poleBySlug["demo-restaurant"].id, venue_label: "Restaurant", poster: images["pastry-2"], cover_image: images["restaurant-1"], description: "Brunch libre, réservation conseillée.", prix_entree_fcfa: 8000 },
-    { slug: "demo-nuit-retro", position: 3, title: "Nuit rétro", subtitle: "Ambiance années 90", starts_at: new Date(now - 20 * day).toISOString(), ends_at: new Date(now - 20 * day + 5 * 3600000).toISOString(), venue_pole_id: poleBySlug["demo-espace-de-fetes"].id, venue_label: "Espace de fêtes", poster: images["party-2"], cover_image: images["party-2"], description: "Soirée passée — souvenirs en galerie." },
-    { slug: "demo-lancement", position: 4, title: "Soirée d'ouverture", subtitle: "Merci d'être venus", starts_at: new Date(now - 40 * day).toISOString(), ends_at: new Date(now - 40 * day + 6 * 3600000).toISOString(), venue_label: "Tout l'établissement", poster: images["venue-1"], cover_image: images["hero-1"], description: "Lancement de Bar Resto." },
+    { slug: "demo-soiree-live", position: 1, title: "Soirée live", subtitle: "Musique et cocktails", starts_at: lomeAt(5, 21, 0), ends_at: lomeAt(6, 2, 0), venue_pole_id: poleBySlug["demo-bar"].id, venue_label: "Bar", poster: images["party-1"], cover_image: images["party-1"], description: "Une soirée avec DJ et cocktails signature.", prix_entree_fcfa: 2000 },
+    { slug: "demo-brunch", position: 2, title: "Brunch du dimanche", subtitle: "Buffet et pâtisserie", starts_at: lomeAt(12, 11, 0), ends_at: lomeAt(12, 15, 0), venue_pole_id: poleBySlug["demo-restaurant"].id, venue_label: "Restaurant", poster: images["pastry-2"], cover_image: images["restaurant-1"], description: "Brunch libre, réservation conseillée.", prix_entree_fcfa: 8000 },
+    { slug: "demo-nuit-retro", position: 3, title: "Nuit rétro", subtitle: "Ambiance années 90", starts_at: lomeAt(-20, 22, 30), ends_at: lomeAt(-19, 3, 30), venue_pole_id: poleBySlug["demo-espace-de-fetes"].id, venue_label: "Espace de fêtes", poster: images["party-2"], cover_image: images["party-2"], description: "Soirée passée — souvenirs en galerie." },
+    { slug: "demo-lancement", position: 4, title: "Soirée d'ouverture", subtitle: "Merci d'être venus", starts_at: lomeAt(-40, 20, 0), ends_at: lomeAt(-39, 2, 0), venue_label: "Tout l'établissement", poster: images["venue-1"], cover_image: images["hero-1"], description: "Lancement de Bar Resto." },
   ]);
   const eventBySlug = Object.fromEntries(events.map((e) => [e.slug, e]));
 
@@ -312,8 +317,8 @@ async function main() {
       body: "Cocktails à -20 % de 17 h à 19 h (exemple de démonstration).",
       image: images["cocktail-1"],
       link_url: "/carte",
-      starts_at: new Date(now - day).toISOString(),
-      ends_at: new Date(now + 30 * day).toISOString(),
+      starts_at: lomeAt(-1, 17, 0),
+      ends_at: lomeAt(30, 19, 0),
       placements: ["bandeau", "accueil"],
     },
   ]);

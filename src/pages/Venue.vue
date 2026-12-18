@@ -17,15 +17,32 @@
       </ul>
       <ul v-else class="venue-photos" data-reveal-stagger>
         <li v-for="(shot, index) in gallery" :key="shot.key">
+          <picture v-if="index === 0">
+            <source media="(max-width: 767px)" :srcset="shot.srcSm || shot.src" sizes="calc(100vw - 40px)" />
+            <source
+              media="(min-width: 768px)"
+              :srcset="shot.srcset || shot.src"
+              sizes="(min-width: 1180px) 574px, calc((100vw - 44px) / 2)"
+            />
+            <img
+              :src="shot.srcSm || shot.src"
+              :width="shot.smWidth || 600"
+              :height="shot.height && shot.width ? Math.round(((shot.smWidth || 600) * shot.height) / shot.width) : 388"
+              :alt="shot.alt"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </picture>
           <img
-            :src="shot.src"
+            v-else
+            :src="shot.srcSm || shot.src"
             :srcset="shot.srcset || undefined"
-            sizes="(min-width: 768px) 50vw, calc(100vw - 40px)"
+            sizes="(min-width: 768px) calc((100vw - 44px) / 2), calc(100vw - 40px)"
             :width="shot.width || 1600"
             :height="shot.height || 1000"
             :alt="shot.alt"
-            :loading="index === 0 ? 'eager' : 'lazy'"
-            :fetchpriority="index === 0 ? 'high' : undefined"
+            loading="lazy"
             decoding="async"
           />
         </li>
@@ -252,6 +269,12 @@ useHead({
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.venue-photos img,
+.venue-photos picture {
+  display: block;
+  width: 100%;
 }
 
 .venue-photos img {

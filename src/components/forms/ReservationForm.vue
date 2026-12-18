@@ -157,7 +157,13 @@ async function onSubmit() {
     }
     if (result.error === "rate") error.value = t("reservation.errorRate");
     else if (result.error === "config") error.value = t("reservation.errorConfig");
-    else if (result.error === "validation") error.value = t("reservation.errorValidation");
+    else if (result.error === "validation") {
+      if (result.fields.includes("email")) error.value = t("reservation.errorEmail");
+      else if (result.fields.includes("name")) error.value = t("reservation.errorName");
+      else if (result.fields.includes("party_size")) error.value = t("reservation.errorParty");
+      else if (result.fields.includes("message")) error.value = t("reservation.errorMessage");
+      else error.value = result.message || t("reservation.errorValidation");
+    }
     else error.value = t("reservation.errorGeneric");
   } catch {
     error.value = t("reservation.errorGeneric");

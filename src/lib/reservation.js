@@ -6,5 +6,11 @@ export async function submitReservation(payload) {
     body: JSON.stringify(payload),
   });
   const data = await response.json().catch(() => ({}));
-  return { ok: response.ok && data.ok === true, status: response.status, error: data.error || null, fields: data.fields || [] };
+  return {
+    ok: response.ok && data.ok === true,
+    status: response.status,
+    error: data.error || null,
+    fields: data.fields || [],
+    message: data.message || "",
+  };
 }

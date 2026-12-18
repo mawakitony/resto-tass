@@ -104,7 +104,9 @@ function validate(payload) {
 
   const event_type = trim(payload.event_type, 120);
   const budget = trim(payload.budget, 120);
-  const message = trim(payload.message, 4000);
+  const messageRaw = String(payload.message ?? "").trim();
+  if (messageRaw.length > 4000) errors.push("message");
+  const message = messageRaw.slice(0, 4000);
   const package_id = trim(payload.package_id, 40) || null;
   const event_id = trim(payload.event_id, 40) || null;
   const uuid = /^[0-9a-f-]{36}$/i;
@@ -113,8 +115,23 @@ function validate(payload) {
 
   if (type === "espace-de-fetes" && !event_type) errors.push("event_type");
 
+  const messages = {
+    type: "Le type de demande est invalide.",
+    name: "Indiquez un nom d'au moins 2 caractères.",
+    phone: "Indiquez un numéro de téléphone valide.",
+    email: "L'email n'est pas valide.",
+    requested_date: "Indiquez une date valide.",
+    requested_time: "L'heure n'est pas valide.",
+    party_size: "Le nombre de personnes doit être au moins 1.",
+    event_type: "Indiquez le type d'événement.",
+    package_id: "La formule choisie est invalide.",
+    event_id: "L'événement choisi est invalide.",
+    message: "Le message ne peut pas dépasser 4 000 caractères.",
+  };
+
   return {
     errors,
+    message: errors.map((field) => messages[field] || "Vérifiez les champs du formulaire.").join(" "),
     row: {
       type,
       status: "nouveau",
@@ -133,9 +150,25 @@ function validate(payload) {
   };
 }
 
-async function notify(row) {
-  const to = process.env.NOTIFY_EMAIL;
+function siteOrigin() {
+  const configured = String(process.env.VITE_SITE_URL || process.env.SITE_URL || "").replace(/\/$/, "");
+  if (configured) return configured;
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return "https://resto-tass.vercel.app";
+}
+
+async function lookupLabel(url, key, table, id, field) {
+  if (!id) return "";
+  const result = await supabase(url, key, `/rest/v1/${table}?id=eq.${encodeURIComponent(id)}&select=${field}&limit=1`);
+  const row = Array.isArray(result.data) ? result.data[0] : null;
+  return row?.[field] ? String(row[field]) : "";
+}
+
+async function notify(row, extras = {}) {
+  const to = String(process.env.NOTIFY_EMAIL || "").trim();
   const subject = `Nouvelle demande (${row.type}) — ${row.name}`;
+  const adminUrl = extras.id ? `${siteOrigin()}/admin/reservations/${extras.id}` : `${siteOrigin()}/admin/reservations`;
   const text = [
     `Type : ${row.type}`,
     `Nom : ${row.name}`,
@@ -143,42 +176,58 @@ async function notify(row) {
     row.email ? `Email : ${row.email}` : null,
     `Date : ${row.requested_date}${row.requested_time ? ` ${row.requested_time}` : ""}`,
     `Personnes : ${row.party_size}`,
-    row.event_type ? `Événement : ${row.event_type}` : null,
+    extras.packageName ? `Formule : ${extras.packageName}` : null,
+    extras.eventTitle ? `Événement : ${extras.eventTitle}` : null,
+    row.event_type ? `Type d'événement : ${row.event_type}` : null,
     row.budget ? `Budget : ${row.budget}` : null,
     row.message ? `Message : ${row.message}` : null,
+    `Admin : ${adminUrl}`,
   ]
     .filter(Boolean)
     .join("\n");
 
-  if (process.env.RESEND_API_KEY && to) {
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: process.env.NOTIFY_FROM || "Bar Resto <noreply@resto-tass.vercel.app>",
-        to: [to],
-        subject,
-        text,
-      }),
-    }).catch(() => {});
-    return;
-  }
+  try {
+    if (process.env.RESEND_API_KEY && to) {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: process.env.NOTIFY_FROM || "Bar Resto <beth.t@example.com>",
+          to: [to],
+          subject,
+          text,
+        }),
+      });
+      if (!response.ok) {
+        console.error("[reservation] notification Resend échouée", response.status);
+      }
+      return;
+    }
 
-  if (process.env.WEB3FORMS_ACCESS_KEY) {
-    await fetch("https://api.web3forms.com/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        access_key: process.env.WEB3FORMS_ACCESS_KEY,
-        subject,
-        from_name: row.name,
-        email: row.email || "noreply@resto-tass.vercel.app",
-        message: text,
-      }),
-    }).catch(() => {});
+    if (process.env.WEB3FORMS_ACCESS_KEY) {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          access_key: process.env.WEB3FORMS_ACCESS_KEY,
+          subject,
+          from_name: row.name,
+          email: row.email || to || "noreply@resto-tass.vercel.app",
+          message: text,
+        }),
+      });
+      if (!response.ok) {
+        console.error("[reservation] notification Web3Forms échouée", response.status);
+      }
+      return;
+    }
+
+    console.error("[reservation] notification ignorée : RESEND_API_KEY ou WEB3FORMS_ACCESS_KEY absent");
+  } catch (error) {
+    console.error("[reservation] notification échouée", error?.message || error);
   }
 }
 
@@ -189,7 +238,7 @@ export default async function handler(req, res) {
     return;
   }
   if (req.method !== "POST") {
-    json(res, 405, { ok: false, error: "method" });
+    json(res, 405, { ok: false, error: "method", message: "Utilisez POST pour envoyer une demande." });
     return;
   }
 
@@ -197,7 +246,7 @@ export default async function handler(req, res) {
   try {
     payload = await readBody(req);
   } catch {
-    json(res, 400, { ok: false, error: "json" });
+    json(res, 400, { ok: false, error: "json", message: "Le corps de la requête doit être un JSON valide." });
     return;
   }
 
@@ -207,9 +256,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { errors, row } = validate(payload || {});
+  const { errors, row, message } = validate(payload || {});
   if (errors.length) {
-    json(res, 400, { ok: false, error: "validation", fields: errors });
+    json(res, 400, { ok: false, error: "validation", fields: errors, message });
     return;
   }
 
@@ -235,20 +284,25 @@ export default async function handler(req, res) {
   const total = range?.split("/")[1];
   const count = total === "*" || total == null ? (Array.isArray(recent.data) ? recent.data.length : 0) : Number(total);
   if (count >= MAX_PER_HOUR) {
-    json(res, 429, { ok: false, error: "rate" });
+    json(res, 429, { ok: false, error: "rate", message: "Trop de demandes. Réessayez dans une heure." });
     return;
   }
 
   const insert = await supabase(url, key, "/rest/v1/reservation_requests", {
     method: "POST",
-    prefer: "return=minimal",
+    prefer: "return=representation",
     body: { ...row, client_hash: hash },
   });
   if (!insert.ok) {
-    json(res, 502, { ok: false, error: "store" });
+    json(res, 502, { ok: false, error: "store", message: "L'enregistrement a échoué." });
     return;
   }
 
-  await notify(row);
+  const saved = Array.isArray(insert.data) ? insert.data[0] : insert.data;
+  const [packageName, eventTitle] = await Promise.all([
+    lookupLabel(url, key, "packages", row.package_id, "name"),
+    lookupLabel(url, key, "events", row.event_id, "title"),
+  ]);
+  await notify(row, { id: saved?.id, packageName, eventTitle });
   json(res, 200, { ok: true });
 }

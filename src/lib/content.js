@@ -74,13 +74,15 @@ export function assetUrl(path) {
 }
 
 export function mediaSrc(image) {
-  if (!image) return { src: "", srcset: "", alt: "", width: 0, height: 0 };
-  if (typeof image === "string") return { src: assetUrl(image), srcset: "", alt: "", width: 0, height: 0 };
+  if (!image) return { src: "", srcSm: "", srcset: "", alt: "", width: 0, height: 0 };
+  if (typeof image === "string") return { src: assetUrl(image), srcSm: assetUrl(image), srcset: "", alt: "", width: 0, height: 0 };
   const large = assetUrl(image.path);
   const small = assetUrl(image.sm_path);
   return {
     src: large,
+    srcSm: small || large,
     srcset: small && large ? `${small} ${image.sm_width || 600}w, ${large} ${image.width || 1600}w` : "",
+    smWidth: image.sm_width || (small ? 600 : image.width || 0),
     alt: image.alt || "",
     width: image.width || 0,
     height: image.height || 0,
