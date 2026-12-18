@@ -195,7 +195,7 @@ async function notify(row, extras = {}) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: process.env.NOTIFY_FROM || "Bar Resto <beth.t@example.com>",
+          from: process.env.NOTIFY_FROM || "Bar Resto <onboarding@resend.dev>",
           to: [to],
           subject,
           text,
@@ -203,6 +203,8 @@ async function notify(row, extras = {}) {
       });
       if (!response.ok) {
         console.error("[reservation] notification Resend échouée", response.status);
+      } else {
+        console.log("[reservation] notification Resend", response.status);
       }
       return;
     }
