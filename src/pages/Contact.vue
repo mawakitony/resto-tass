@@ -59,7 +59,7 @@ const showInfo = computed(() =>
 
 useHead({
   title: computed(() => t("contact.metaTitle", { name: site.name, city: site.city })),
-  meta: [{ name: "description", content: computed(() => t("contact.metaDescription", { city: site.city })) }],
+  meta: [{ name: "description", content: computed(() => t("contact.metaDescription", { name: site.name, city: site.city })) }],
 });
 </script>
 

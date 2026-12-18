@@ -31,9 +31,19 @@ const title = computed(() => t(route.meta.titleKey || "pages.notFound"));
 const note = computed(() => (notFound.value ? t("pages.notFoundNote") : t("pages.soon")));
 const waHref = computed(() => whatsappUrl(settingsStore.row?.whatsapp));
 
+const description = computed(() => {
+  if (notFound.value) return t("pages.notFoundDescription", { name: site.name });
+  if (route.name === "confidentialite") return t("pages.privacyDescription", { name: site.name, city: site.city });
+  return t("pages.legalDescription", { name: site.name, city: site.city });
+});
+
 useHead({
   title: computed(() => `${title.value} · ${site.name}`),
-  meta: computed(() => (notFound.value ? [{ name: "robots", content: "noindex" }] : [])),
+  meta: computed(() => {
+    const tags = [{ name: "description", content: description.value }];
+    if (notFound.value) tags.push({ name: "robots", content: "noindex" });
+    return tags;
+  }),
 });
 </script>
 

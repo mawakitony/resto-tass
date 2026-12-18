@@ -93,8 +93,8 @@ const eventTypes = computed(() => {
 });
 
 useHead({
-  title: computed(() => `${t("pages.book")} · ${site.name}`),
-  meta: [{ name: "description", content: computed(() => t("reservation.metaDescription")) }],
+  title: computed(() => t("reservation.metaTitle", { name: site.name, city: site.city })),
+  meta: [{ name: "description", content: computed(() => t("reservation.metaDescription", { city: site.city })) }],
 });
 </script>
 

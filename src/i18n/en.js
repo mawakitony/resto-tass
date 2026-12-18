@@ -76,6 +76,7 @@ export default {
   },
   home: {
     metaTitle: "{name} · Bar, restaurant and party venue in {city}",
+    metaDescription: "{name} in {city}: bar, restaurant, pastry shop, fast food and party venue.",
     eyebrow: "{name} · {city}",
     h1: "Eat, drink and *celebrate*, under one roof.",
     subtitle: "Bar, restaurant, pastry shop, fast food and party venue in Lomé.",
@@ -280,7 +281,8 @@ export default {
     waDefault: "Hello, I would like a quote for the party venue.",
   },
   reservation: {
-    metaDescription: "Booking or quote request. Confirmation by WhatsApp or phone, never automatic.",
+    metaTitle: "Book a table · {name}, {city}",
+    metaDescription: "Booking or quote request in {city}. Confirmation by WhatsApp or phone, never automatic.",
     titleTable: "Book a *table*.",
     titleEvent: "Book a *spot*.",
     titleVenue: "Request a *quote*.",
@@ -385,6 +387,9 @@ export default {
     privacy: "Privacy policy",
     notFound: "Page not found",
     notFoundNote: "This address does not match any page on the site.",
+    notFoundDescription: "This address does not match any page on {name}.",
+    legalDescription: "Legal notice for {name} in {city}.",
+    privacyDescription: "Privacy policy for {name} in {city}.",
   },
   footer: {
     copyright: "© {year} {name}. All rights reserved.",

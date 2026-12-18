@@ -53,7 +53,9 @@ import { useCursorBadge } from "../composables/useCursorBadge";
 import { useNow } from "../composables/useNow";
 import { site } from "../config/site.js";
 import { bootstrap, hasSnapshot, snapshotCount } from "../lib/bootstrap.js";
+import { serializeJsonLd } from "../lib/eventJsonLd.js";
 import { eventEnd, isUpcoming } from "../lib/events.js";
+import { restaurantJsonLd } from "../lib/restaurantJsonLd.js";
 import { hasHours, openStatus, parseHours } from "../lib/hours.js";
 import {
   isSettled,
@@ -225,14 +227,23 @@ const showInfo = computed(() => {
   return Boolean(value.address || value.neighborhood || value.phone || value.whatsapp || hasHours(hours.value) || value.latitude != null || value.maps_url);
 });
 
+const homeDescription = computed(
+  () => settings.value.short_description || t("home.metaDescription", { name: site.name, city: site.city })
+);
+
 useHead({
   title: computed(() => t("home.metaTitle", { name: site.name, city: site.city })),
   meta: [
     {
       name: "description",
-      content: computed(() => settings.value.short_description || t("home.subtitle")),
+      content: homeDescription,
     },
   ],
+  script: computed(() => {
+    if (!settingsReady.value) return [];
+    const data = restaurantJsonLd({ settings: settings.value, poles: poles.value });
+    return [{ key: "restaurant-jsonld", type: "application/ld+json", innerHTML: serializeJsonLd(data) }];
+  }),
 });
 </script>
 

@@ -76,6 +76,7 @@ export default {
   },
   home: {
     metaTitle: "{name} · Bar, restaurant et espace de fêtes à {city}",
+    metaDescription: "{name} à {city} : bar, restaurant, pâtisserie, fast-food et espace de fêtes.",
     eyebrow: "{name} · {city}",
     h1: "Manger, boire et *fêter*, sous le même toit.",
     subtitle: "Bar, restaurant, pâtisserie, fast-food et espace de fêtes à Lomé.",
@@ -280,7 +281,8 @@ export default {
     waDefault: "Bonjour, je souhaite un devis pour l'espace de fêtes.",
   },
   reservation: {
-    metaDescription: "Demande de réservation ou de devis. Confirmation par WhatsApp ou téléphone, jamais automatique.",
+    metaTitle: "Réserver une table · {name}, {city}",
+    metaDescription: "Demande de réservation ou de devis à {city}. Confirmation par WhatsApp ou téléphone, jamais automatique.",
     titleTable: "Réserver une *table*.",
     titleEvent: "Réserver une *place*.",
     titleVenue: "Demander un *devis*.",
@@ -385,6 +387,9 @@ export default {
     privacy: "Politique de confidentialité",
     notFound: "Page introuvable",
     notFoundNote: "Cette adresse ne correspond à aucune page du site.",
+    notFoundDescription: "Cette adresse ne correspond à aucune page de {name}.",
+    legalDescription: "Mentions légales de {name} à {city}.",
+    privacyDescription: "Politique de confidentialité de {name} à {city}.",
   },
   footer: {
     copyright: "© {year} {name}. Tous droits réservés.",

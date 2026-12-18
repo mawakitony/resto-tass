@@ -17,6 +17,16 @@ function scrollToHash(hash, immediate = false) {
 
 const Placeholder = () => import("../pages/Placeholder.vue");
 
+async function requireAdmin(to) {
+  const { useAuthStore } = await import("../stores/auth");
+  const auth = useAuthStore();
+  await auth.ensure();
+  if (!auth.session || !auth.admin) {
+    return { name: "login", query: { next: to.fullPath } };
+  }
+  return true;
+}
+
 const routes = [
   { path: "/", name: "home", component: () => import("../pages/Home.vue") },
   { path: "/carte", name: "carte", component: () => import("../pages/Menu.vue"), meta: { titleKey: "pages.menu", ownHash: true } },
@@ -33,21 +43,22 @@ const routes = [
   {
     path: "/admin",
     component: () => import("../pages/admin/AdminShell.vue"),
+    beforeEnter: requireAdmin,
     children: [
-      { path: "", name: "admin", component: () => import("../pages/admin/DashboardView.vue") },
-      { path: "reservations", name: "admin-reservations", component: () => import("../pages/admin/ReservationsView.vue") },
-      { path: "reservations/:id", name: "admin-reservation", component: () => import("../pages/admin/ReservationDetailView.vue") },
-      { path: "messages", name: "admin-messages", component: () => import("../pages/admin/MessagesView.vue") },
-      { path: "messages/:id", name: "admin-message", component: () => import("../pages/admin/MessageDetailView.vue") },
-      { path: "etablissement", name: "admin-settings", component: () => import("../pages/admin/SettingsView.vue") },
-      { path: "horaires", name: "admin-hours", component: () => import("../pages/admin/HoursView.vue") },
-      { path: "poles", name: "admin-poles", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "poles" } },
-      { path: "carte", name: "admin-menu", component: () => import("../pages/admin/MenuView.vue") },
-      { path: "evenements", name: "admin-events", component: () => import("../pages/admin/EventsView.vue") },
-      { path: "promotions", name: "admin-promotions", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "promotions" } },
-      { path: "galerie", name: "admin-gallery", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "gallery" } },
-      { path: "formules", name: "admin-packages", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "packages" } },
-      { path: "avis", name: "admin-testimonials", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "testimonials" } },
+      { path: "", name: "admin", component: () => import("../pages/admin/DashboardView.vue"), beforeEnter: requireAdmin },
+      { path: "reservations", name: "admin-reservations", component: () => import("../pages/admin/ReservationsView.vue"), beforeEnter: requireAdmin },
+      { path: "reservations/:id", name: "admin-reservation", component: () => import("../pages/admin/ReservationDetailView.vue"), beforeEnter: requireAdmin },
+      { path: "messages", name: "admin-messages", component: () => import("../pages/admin/MessagesView.vue"), beforeEnter: requireAdmin },
+      { path: "messages/:id", name: "admin-message", component: () => import("../pages/admin/MessageDetailView.vue"), beforeEnter: requireAdmin },
+      { path: "etablissement", name: "admin-settings", component: () => import("../pages/admin/SettingsView.vue"), beforeEnter: requireAdmin },
+      { path: "horaires", name: "admin-hours", component: () => import("../pages/admin/HoursView.vue"), beforeEnter: requireAdmin },
+      { path: "poles", name: "admin-poles", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "poles" }, beforeEnter: requireAdmin },
+      { path: "carte", name: "admin-menu", component: () => import("../pages/admin/MenuView.vue"), beforeEnter: requireAdmin },
+      { path: "evenements", name: "admin-events", component: () => import("../pages/admin/EventsView.vue"), beforeEnter: requireAdmin },
+      { path: "promotions", name: "admin-promotions", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "promotions" }, beforeEnter: requireAdmin },
+      { path: "galerie", name: "admin-gallery", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "gallery" }, beforeEnter: requireAdmin },
+      { path: "formules", name: "admin-packages", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "packages" }, beforeEnter: requireAdmin },
+      { path: "avis", name: "admin-testimonials", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "testimonials" }, beforeEnter: requireAdmin },
     ],
   },
 ];
@@ -119,16 +130,8 @@ function reloadOnce(url) {
   window.location.replace(target);
 }
 
-router.beforeEach(async (to) => {
+router.beforeEach((to) => {
   pendingUrl = new URL(to.fullPath, window.location.origin).href;
-  if (!to.path.startsWith("/admin")) return true;
-  const { useAuthStore } = await import("../stores/auth");
-  const auth = useAuthStore();
-  await auth.ensure();
-  if (!auth.session || !auth.admin) {
-    return { name: "login", query: { next: to.fullPath } };
-  }
-  return true;
 });
 
 router.afterEach(() => {
