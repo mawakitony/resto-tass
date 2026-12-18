@@ -271,6 +271,10 @@
   padding: 10px;
 }
 
+.item-row.is-text {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .item-row img,
 .item-fallback {
   width: 56px;
@@ -558,7 +562,52 @@
   color: var(--danger);
 }
 
+.admin-dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.admin-dl div {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-dl dt {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.admin-dl dd {
+  margin: 0;
+}
+
+.hours-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-app .open-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.admin-app .open-pill.is-open {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
 @media (max-width: 767px) {
+  .hours-range {
+    grid-template-columns: 1fr;
+  }
   .admin-shell {
     grid-template-columns: 1fr;
   }
@@ -604,6 +653,7 @@
   .savebar,
   .confirm-actions {
     justify-content: stretch;
+    flex-wrap: wrap;
   }
 
   .savebar .admin-btn,

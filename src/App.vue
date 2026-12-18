@@ -37,7 +37,7 @@ import { loadPublicContent, useDemoFlagStore, useSettingsStore } from "./stores"
 const { t } = useI18n();
 const route = useRoute();
 const settingsStore = useSettingsStore();
-const isPublic = computed(() => !["admin", "login", "reset"].includes(route.name));
+const isPublic = computed(() => !route.path.startsWith("/admin") && route.name !== "login" && route.name !== "reset");
 const demoFlag = useDemoFlagStore();
 
 /**

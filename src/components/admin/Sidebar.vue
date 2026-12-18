@@ -11,8 +11,8 @@
         @click="$emit('navigate', item.id)"
       >
         {{ item.label }}
-        <span v-if="item.id === 'reservations' && newReservations > 0" class="admin-count">
-          {{ newReservations }}<span class="sr-only"> nouvelles</span>
+        <span v-if="badge(item.id)" class="admin-count">
+          {{ badge(item.id) }}<span class="sr-only"> nouvelles</span>
         </span>
       </button>
     </div>
@@ -32,8 +32,15 @@ const props = defineProps({
   current: { type: String, default: "dashboard" },
   open: { type: Boolean, default: false },
   newReservations: { type: Number, default: 0 },
+  newMessages: { type: Number, default: 0 },
   showVisitors: { type: Boolean, default: false },
 });
+
+function badge(id) {
+  if (id === "reservations") return props.newReservations;
+  if (id === "contact_messages") return props.newMessages;
+  return 0;
+}
 
 defineEmits(["navigate", "logout"]);
 

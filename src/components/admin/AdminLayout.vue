@@ -7,6 +7,7 @@
         :open="open"
         :current="current"
         :new-reservations="newReservations"
+        :new-messages="newMessages"
         :show-visitors="showVisitors"
         @navigate="onNavigate"
         @logout="$emit('logout')"
@@ -28,6 +29,7 @@ defineProps({
   current: { type: String, default: "dashboard" },
   open: { type: Boolean, default: false },
   newReservations: { type: Number, default: 0 },
+  newMessages: { type: Number, default: 0 },
   showVisitors: { type: Boolean, default: false },
 });
 

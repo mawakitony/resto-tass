@@ -1,7 +1,7 @@
 <template>
   <dialog ref="dialog" class="confirm" aria-labelledby="confirm-title" @close="onClose">
     <h2 id="confirm-title">Supprimer « {{ name }} » ?</h2>
-    <p>Cette action retire aussi les fichiers associés.</p>
+    <p>{{ detail }}</p>
     <div class="confirm-actions">
       <button ref="cancel" type="button" class="admin-btn ghost" @click="dialog?.close()">Annuler</button>
       <button type="button" class="admin-btn danger" @click="confirm">Supprimer</button>
@@ -15,6 +15,7 @@ import { nextTick, ref, watch } from "vue";
 const props = defineProps({
   open: { type: Boolean, default: false },
   name: { type: String, default: "cet élément" },
+  detail: { type: String, default: "Cette action retire aussi les fichiers associés." },
 });
 
 const emit = defineEmits(["confirm", "cancel"]);
