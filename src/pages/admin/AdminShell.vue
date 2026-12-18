@@ -4,6 +4,7 @@
     :current="section"
     :new-reservations="newReservations"
     :new-messages="newMessages"
+    :pending-reviews="pendingReviews"
     @navigate="go"
     @logout="logout"
   >
@@ -25,6 +26,7 @@ const auth = useAuthStore();
 const menuOpen = ref(false);
 const newReservations = ref(0);
 const newMessages = ref(0);
+const pendingReviews = ref(0);
 
 useHead({
   title: "Administration",
@@ -64,15 +66,18 @@ const section = computed(() => {
 
 async function refreshBadge() {
   try {
-    const [reservations, messages] = await Promise.all([
+    const [reservations, messages, reviews] = await Promise.all([
       countWhere("reservation_requests", { status: "nouveau" }),
       countWhere("contact_messages", { status: "nouveau" }),
+      countWhere("review_submissions", { status: "en_attente" }),
     ]);
     newReservations.value = reservations;
     newMessages.value = messages;
+    pendingReviews.value = reviews;
   } catch {
     newReservations.value = 0;
     newMessages.value = 0;
+    pendingReviews.value = 0;
   }
 }
 

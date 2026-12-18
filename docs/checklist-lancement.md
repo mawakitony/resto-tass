@@ -23,7 +23,7 @@ Qui :
 - [ ] Sauvegarder tout le bucket `media` en local avec `node scripts/backup-media.mjs`, hors du dépôt. **toi**
 - [ ] Après le passage au plan payant, vérifier dans Supabase que les sauvegardes automatiques sont actives et qu’une restauration de test est possible. **moi**
 - [ ] Mettre en place une surveillance de disponibilité du site public, du type UptimeRobot, avec alerte e-mail. **moi**
-- [ ] Contrôler chaque mois qu’une réservation et un message de contact arrivent bien sur `NOTIFY_EMAIL`. **moi**
+- [ ] Contrôler chaque mois qu’une réservation, un message de contact et un avis arrivent bien sur `NOTIFY_EMAIL`. **moi**
 
 ## Contenu réel
 
@@ -34,7 +34,8 @@ Qui :
 - [ ] Relire la pastille Ouvert / Fermé, la page Contact et le pied de page. **moi**
 - [ ] Fournir les vraies photos, la carte, les prix, les formules et les événements. **le client**
 - [ ] Saisir pôles, carte, événements, galerie, promotions et formules dans l’admin, avec un texte alternatif sur chaque image. **le client**
-- [ ] Publier uniquement de vrais avis, ou laisser la section masquée. **le client**
+- [ ] Publier uniquement de vrais avis. Sans avis publié, l’accueil affiche seulement « Donnez-nous votre avis ». **le client**
+- [ ] Renseigner `google_reviews_url` dans l’admin Établissement quand la fiche Google existe. **le client**
 - [ ] Supprimer tout le contenu de démonstration depuis le tableau de bord, bouton « Supprimer tout le contenu de démonstration ». **le client**
 - [ ] Vérifier que le bandeau « Site en préparation » a disparu et qu’aucun slug `demo-*` n’est encore publié. **moi**
 - [ ] Retirer les crédits photo de démonstration devenus inutiles, ou les remplacer par les crédits des photos réelles. **toi**
@@ -68,7 +69,7 @@ Qui :
 
 - [ ] Passer le projet Supabase sur un plan payant, pour éviter la pause et garder les sauvegardes. **moi**
 - [ ] Passer le projet Vercel sur un plan adapté à un site public (usage commercial, domaine, analytics). **moi**
-- [ ] Vérifier après le changement de plan que le site, l’admin et les fonctions de réservation et de contact répondent. **toi**
+- [ ] Vérifier après le changement de plan que le site, l’admin et les fonctions de réservation, de contact et d’avis répondent. **toi**
 
 ## Google Business Profile
 
@@ -79,10 +80,11 @@ Qui :
 
 ## Tests finaux
 
-- [ ] Parcourir l’accueil, la carte, les événements, l’espace de fêtes, la galerie, la réservation et le contact, sur téléphone et sur ordinateur, en clair et en sombre. **moi**
+- [ ] Parcourir l’accueil, la carte, les événements, l’espace de fêtes, la galerie, les avis, la réservation et le contact, sur téléphone et sur ordinateur, en clair et en sombre. **moi**
 - [ ] Envoyer une vraie demande de table et un message de contact, puis les traiter dans l’admin, y compris WhatsApp et Appeler. **moi**
+- [ ] Envoyer un avis depuis le téléphone, le valider dans l’admin, et vérifier qu’il apparaît sur l’accueil et `/avis`. Un avis refusé n’apparaît nulle part. **moi**
 - [ ] Vérifier qu’une demande n’est jamais présentée comme une réservation déjà confirmée. **toi**
-- [ ] Relancer Lighthouse mobile en production, 1 chauffe + 5 passages en cache vide, sur l’accueil, la carte et l’espace de fêtes : Performance médiane ≥ 90, Accessibilité 100, CLS < 0,05. **toi**
+- [ ] Relancer Lighthouse mobile en production, 1 chauffe + 5 passages en cache vide, sur l’accueil, la carte, l’espace de fêtes et `/avis` : Performance médiane ≥ 90, Accessibilité 100, CLS < 0,05. **toi**
 - [ ] Contrôler le JS initial public ≤ 100 Ko gzip, et que l’admin ne se charge pas sur le site public. **toi**
 - [ ] Faire relire le site par le client, contenu et prix compris, avant d’annoncer l’ouverture. **le client**
 

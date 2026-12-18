@@ -12,7 +12,7 @@
       >
         {{ item.label }}
         <span v-if="badge(item.id)" class="admin-count">
-          {{ badge(item.id) }}<span class="sr-only"> nouvelles</span>
+          {{ badge(item.id) }}<span class="sr-only"> {{ item.id === "testimonials" ? "à valider" : "nouvelles" }}</span>
         </span>
       </button>
     </div>
@@ -33,12 +33,14 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   newReservations: { type: Number, default: 0 },
   newMessages: { type: Number, default: 0 },
+  pendingReviews: { type: Number, default: 0 },
   showVisitors: { type: Boolean, default: false },
 });
 
 function badge(id) {
   if (id === "reservations") return props.newReservations;
   if (id === "contact_messages") return props.newMessages;
+  if (id === "testimonials") return props.pendingReviews;
   return 0;
 }
 

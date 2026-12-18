@@ -25,14 +25,18 @@
         <GalleryExtract :loading="loading" :items="galleryItems" />
       </HomeSlot>
       <!-- Sous la galerie : leur arrivée ne déplace que le pied de page, hors écran. -->
-      <Testimonials v-if="testimonialsStore.items.length" :items="testimonialsStore.items" />
+      <Testimonials
+        :items="testimonialsStore.items"
+        :ready="reviewsReady"
+        :google-url="settings.google_reviews_url || ''"
+      />
       <PracticalInfo v-if="showInfo" :settings="settings" :hours="hours" :now="now" />
     </template>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useHead } from "@unhead/vue";
@@ -221,6 +225,16 @@ const featuredState = sectionState(
 const promoState = sectionState("promo", [promotionsStore], () => Boolean(promo.value), hasSnapshot && !promo.value);
 const pastState = sectionState("past", [eventsStore], () => pastEvents.value.length > 0, false);
 const galleryState = sectionState("gallery", [galleryStore], () => galleryItems.value.length > 0, snapshotCount("gallery") === 0);
+
+const reviewsReady = computed(() => isSettled(testimonialsStore) || snapshotCount("testimonials") === 0);
+
+watch(
+  belowFold,
+  (ready) => {
+    if (ready) testimonialsStore.load();
+  },
+  { immediate: true }
+);
 
 const showInfo = computed(() => {
   const value = settings.value;
