@@ -12,7 +12,7 @@ Elles sont stockées dans le bucket `media/placeholder/` et liées à des slugs 
 | `placeholder/food-2.webp` | [Anna Pelzer](https://unsplash.com/@annapelzer) | [Unsplash](https://images.unsplash.com/photo-1540189549336-e6e99c3679fe) |
 | `placeholder/pastry-1.webp` | [Caitlyn May](https://unsplash.com/@caitlynmay) | [Unsplash](https://images.unsplash.com/photo-1578985545062-69928b1d9587) |
 | `placeholder/pastry-2.webp` | [Rahul D](https://unsplash.com/@rahul_) | [Unsplash](https://images.unsplash.com/photo-1486427944299-d1955d23e34d) |
-| `placeholder/burger-1.webp` | [amirali mirhashemian](https://unsplash.com/@amirealmir) | [Unsplash](https://images.unsplash.com/photo-1550547660-d9450f859349) |
+| `placeholder/burger-demo.webp` | [amirali mirhashemian](https://unsplash.com/@amirealmir) | [Unsplash](https://images.unsplash.com/photo-1550547660-d9450f859349) |
 | `placeholder/pizza-1.webp` | [Ivan Torres](https://unsplash.com/@iavnt) | [Unsplash](https://images.unsplash.com/photo-1513104890138-7c749659a591) |
 | `placeholder/party-1.webp` | [Austin Neill](https://unsplash.com/@arstyy) | [Unsplash](https://images.unsplash.com/photo-1519677100203-a0e668c92439) |
 | `placeholder/party-2.webp` | [Pablo Heimplatz](https://unsplash.com/@pabloheimplatz) | [Unsplash](https://images.unsplash.com/photo-1492684223066-81342ee5ff30) |
