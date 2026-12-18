@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="public-page reservation-page">
+  <div class="public-page reservation-page">
     <header class="hero">
       <SectionHeader as="h1" motion="hero" :eyebrow="site.name" :title="heading" />
       <p class="public-lead">{{ lead }}</p>
@@ -17,30 +17,36 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useHead } from "@unhead/vue";
 import SectionHeader from "../components/ui/SectionHeader.vue";
 import ReservationForm from "../components/forms/ReservationForm.vue";
-import { useReveal } from "../composables/useReveal";
 import { site } from "../config/site.js";
 import { formatDay, formatTimeOf, zonedNow } from "../lib/hours.js";
 import { useEventsStore, usePackagesStore, usePolesStore, useSettingsStore } from "../stores";
 
 const { t, locale } = useI18n();
 const route = useRoute();
-const root = ref(null);
-useReveal(root);
 
 const settingsStore = useSettingsStore();
 const eventsStore = useEventsStore();
 const packagesStore = usePackagesStore();
 const polesStore = usePolesStore();
 
-onMounted(() => {
-  [settingsStore, eventsStore, packagesStore, polesStore].forEach((store) => store.load());
-});
+function loadForQuery() {
+  /* Formulaire table : settings suffit. Événement / devis chargent le reste à la demande. */
+  settingsStore.load();
+  if (String(route.query.evenement || "").trim()) eventsStore.load();
+  if (route.query.type === "espace-de-fetes" || route.query.formule) {
+    packagesStore.load();
+    polesStore.load();
+  }
+}
+
+onMounted(loadForQuery);
+watch(() => route.query, loadForQuery);
 
 const settings = computed(() => settingsStore.row || {});
 const eventSlug = computed(() => String(route.query.evenement || "").trim());

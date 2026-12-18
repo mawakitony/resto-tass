@@ -11,7 +11,7 @@
           </address>
         </div>
 
-        <div v-if="phoneHref || waHref" class="info-block">
+        <div v-if="phoneHref || waHref || (showEmail && emailHref)" class="info-block">
           <Eyebrow>{{ t("home.info.contact") }}</Eyebrow>
           <ul class="info-links">
             <li v-if="phoneHref">
@@ -26,7 +26,20 @@
                 {{ t("home.info.whatsapp") }}
               </a>
             </li>
+            <li v-if="showEmail && emailHref">
+              <a :href="emailHref">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+                {{ settings.email }}
+              </a>
+            </li>
           </ul>
+        </div>
+
+        <div v-if="showSocials && socialLinks.length" class="info-block">
+          <Eyebrow>{{ t("footer.follow") }}</Eyebrow>
+          <div class="info-social">
+            <SocialLinks :links="socialLinks" />
+          </div>
         </div>
 
         <div v-if="week.length" class="info-block">
@@ -79,6 +92,7 @@ import { useI18n } from "vue-i18n";
 import Button from "../ui/Button.vue";
 import Eyebrow from "../ui/Eyebrow.vue";
 import SectionHeader from "../ui/SectionHeader.vue";
+import SocialLinks from "../SocialLinks.vue";
 import { site } from "../../config/site.js";
 import { hasHours, weekSchedule } from "../../lib/hours.js";
 import { formatPhone, telUrl, whatsappUrl } from "../../lib/whatsapp.js";
@@ -87,6 +101,8 @@ const props = defineProps({
   settings: { type: Object, required: true },
   hours: { type: Object, default: null },
   now: { type: Number, required: true },
+  showEmail: { type: Boolean, default: false },
+  showSocials: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -95,6 +111,10 @@ const mapLoaded = ref(false);
 const phoneHref = computed(() => telUrl(props.settings.phone));
 const phoneLabel = computed(() => formatPhone(props.settings.phone));
 const waHref = computed(() => whatsappUrl(props.settings.whatsapp));
+const emailHref = computed(() => (props.settings.email ? `mailto:${props.settings.email}` : ""));
+const socialLinks = computed(() =>
+  (Array.isArray(props.settings.social_links) ? props.settings.social_links : []).filter((link) => /^https?:\/\//i.test(link?.url || ""))
+);
 const week = computed(() => (hasHours(props.hours) ? weekSchedule(props.hours, props.now, t) : []));
 const coords = computed(() => {
   const lat = Number(props.settings.latitude);
@@ -163,6 +183,28 @@ const directionsUrl = computed(() => {
   width: 20px;
   height: 20px;
   color: var(--accent-text);
+}
+
+.info-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.info-social :deep(a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--ink);
+}
+
+.info-social :deep(svg) {
+  width: 18px;
+  height: 18px;
 }
 
 .week {
