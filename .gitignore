@@ -12,5 +12,6 @@ dist/
 
 .vercel
 tools-local/
+backups/
 docs/assets/logo-bar-resto/
 docs/assets/previews/
