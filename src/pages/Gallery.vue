@@ -85,7 +85,7 @@ import { videoEmbedUrl } from "../lib/events.js";
 import { homeSkeleton } from "../lib/skeleton.js";
 import { whatsappUrl } from "../lib/whatsapp.js";
 import { snapshotCount } from "../lib/bootstrap.js";
-import { isSettled, useGalleryStore, useSettingsStore } from "../stores";
+import { isKnown, isSettled, useGalleryStore, useSettingsStore } from "../stores";
 
 const ALBUMS = ["ambiance", "plats", "patisserie", "soirees", "espace-de-fetes"];
 const PAGE = 8;
@@ -113,7 +113,7 @@ onMounted(() => {
 const loadLightbox = () => import("../components/Lightbox.vue");
 const Lightbox = defineAsyncComponent(loadLightbox);
 
-const loading = computed(() => !predictedEmpty && !isSettled(galleryStore));
+const loading = computed(() => !predictedEmpty && !isKnown(galleryStore));
 const waHref = computed(() => whatsappUrl(settingsStore.row?.whatsapp));
 const skeletonRatios = homeSkeleton.gallery;
 

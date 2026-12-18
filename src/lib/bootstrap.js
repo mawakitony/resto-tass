@@ -11,6 +11,7 @@ function readBootstrap() {
     settings: value.settings && typeof value.settings === "object" ? value.settings : null,
     promotions: Array.isArray(value.promotions) ? value.promotions : [],
     nextEvent: value.nextEvent && typeof value.nextEvent === "object" ? value.nextEvent : null,
+    galleryItems: Array.isArray(value.galleryItems) ? value.galleryItems : [],
     counts: value.counts && typeof value.counts === "object" ? value.counts : {},
   };
 }

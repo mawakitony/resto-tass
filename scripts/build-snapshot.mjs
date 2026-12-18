@@ -46,7 +46,7 @@ const DEV_TTL_MS = 30_000;
 
 /** Repli quand la base est injoignable : aucune place de bandeau réservée. */
 export function emptySnapshot() {
-  return { demo: false, settings: null, promotions: [], nextEvent: null, counts: {} };
+  return { demo: false, settings: null, promotions: [], nextEvent: null, galleryItems: [], counts: {} };
 }
 
 function client(env) {
@@ -80,7 +80,7 @@ function client(env) {
 export async function fetchSnapshot(env) {
   const api = client(env);
   const nowIso = new Date().toISOString();
-  const [settingsRows, promotions, events, demoCounts, poles, featured, gallery, venueRows] = await Promise.all([
+  const [settingsRows, promotions, events, demoCounts, poles, featured, gallery, venueRows, galleryRows] = await Promise.all([
     api.rows("settings", { select: SETTINGS_FIELDS.join(","), is_published: "eq.true", limit: "1" }),
     api.rows("promotions", {
       select: PROMOTION_FIELDS.join(","),
@@ -105,6 +105,11 @@ export async function fetchSnapshot(env) {
       is_published: "eq.true",
       limit: "1",
     }),
+    api.rows("gallery_items", {
+      select: "id,slug,type,image,video,caption,album,position",
+      is_published: "eq.true",
+      order: "position.asc",
+    }),
   ]);
   return {
     generatedAt: new Date().toISOString(),
@@ -113,6 +118,7 @@ export async function fetchSnapshot(env) {
     promotions,
     nextEvent: events[0] || null,
     venueCover: venueRows[0]?.cover_image || null,
+    galleryItems: galleryRows,
     counts: { poles, featured, gallery },
   };
 }
@@ -182,8 +188,13 @@ export function bootstrapSnapshotPlugin() {
         const base = String(env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
         const posterHref = mediaHref(snapshot.nextEvent?.poster || snapshot.nextEvent?.cover_image, base);
         const venueHref = mediaHref(snapshot.venueCover, base);
+        const firstGallery = snapshot.galleryItems?.[0];
+        const galleryHref = mediaHref(
+          firstGallery?.type === "video" ? firstGallery?.video?.poster : firstGallery?.image,
+          base
+        );
         /* Précharge selon la route : l'affiche d'événement ne doit pas concurrencer la photo LCP de /espace-de-fetes. */
-        const preload = `<script>(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";var h="";if(p==="/espace-de-fetes")h=${JSON.stringify(venueHref)};else if(p==="/"||p.indexOf("/evenements")===0)h=${JSON.stringify(posterHref)};if(h){var l=document.createElement("link");l.rel="preload";l.as="image";l.href=h;l.setAttribute("fetchpriority","high");document.head.appendChild(l);}}catch(e){}})();</script>\n    `;
+        const preload = `<script>(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";var h="";if(p==="/espace-de-fetes")h=${JSON.stringify(venueHref)};else if(p==="/galerie")h=${JSON.stringify(galleryHref)};else if(p==="/"||p.indexOf("/evenements")===0)h=${JSON.stringify(posterHref)};if(h){var l=document.createElement("link");l.rel="preload";l.as="image";l.href=h;l.setAttribute("fetchpriority","high");document.head.appendChild(l);}}catch(e){}})();</script>\n    `;
         const inject = `${preload}${script}`;
         const entry = html.search(/<script type="module"/);
         if (entry === -1) return html.replace("</head>", `  ${inject}\n  </head>`);

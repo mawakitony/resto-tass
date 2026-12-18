@@ -44,6 +44,7 @@ export const useEventMediaStore = defineContentStore("eventMedia", {
 export const useGalleryStore = defineContentStore("gallery", {
   table: "gallery_items",
   fallback: () => fallbackBundle.galleryItems,
+  seed: () => (hasSnapshot && bootstrap.galleryItems.length ? bootstrap.galleryItems : null),
 });
 
 export const usePromotionsStore = defineContentStore("promotions", {
