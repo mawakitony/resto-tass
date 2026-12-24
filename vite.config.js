@@ -13,7 +13,7 @@ export default defineConfig({
   build: {
     modulePreload: {
       resolveDependencies(_filename, deps) {
-        return deps.filter((dep) => !/admin|login|auth|mediaUpload|browser-image|projectDeck|cursorBadge|Lightbox|gsap|lenis/i.test(dep));
+        return deps.filter((dep) => !/admin|login|auth|mediaUpload|browser-image|projectDeck|cursorBadge|Lightbox|gsap|lenis|ReviewForm/i.test(dep));
       },
     },
   },

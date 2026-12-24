@@ -8,6 +8,7 @@
         :current="current"
         :new-reservations="newReservations"
         :new-messages="newMessages"
+        :pending-reviews="pendingReviews"
         :show-visitors="showVisitors"
         @navigate="onNavigate"
         @logout="$emit('logout')"
@@ -30,6 +31,7 @@ defineProps({
   open: { type: Boolean, default: false },
   newReservations: { type: Number, default: 0 },
   newMessages: { type: Number, default: 0 },
+  pendingReviews: { type: Number, default: 0 },
   showVisitors: { type: Boolean, default: false },
 });
 

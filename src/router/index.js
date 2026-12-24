@@ -36,6 +36,7 @@ const routes = [
   { path: "/espace-de-fetes", name: "espace-de-fetes", component: () => import("../pages/Venue.vue"), meta: { titleKey: "pages.venue" } },
   { path: "/galerie", name: "galerie", component: () => import("../pages/Gallery.vue"), meta: { titleKey: "pages.gallery" } },
   { path: "/contact", name: "contact", component: () => import("../pages/Contact.vue"), meta: { titleKey: "pages.contact" } },
+  { path: "/avis", name: "avis", component: () => import("../pages/Reviews.vue"), meta: { titleKey: "pages.reviews" } },
   { path: "/mentions-legales", name: "mentions-legales", component: Placeholder, meta: { titleKey: "pages.legal" } },
   { path: "/politique-de-confidentialite", name: "confidentialite", component: Placeholder, meta: { titleKey: "pages.privacy" } },
   { path: "/connexion", name: "login", component: () => import("../pages/Login.vue") },
@@ -58,7 +59,8 @@ const routes = [
       { path: "promotions", name: "admin-promotions", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "promotions" }, beforeEnter: requireAdmin },
       { path: "galerie", name: "admin-gallery", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "gallery" }, beforeEnter: requireAdmin },
       { path: "formules", name: "admin-packages", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "packages" }, beforeEnter: requireAdmin },
-      { path: "avis", name: "admin-testimonials", component: () => import("../pages/admin/ContentView.vue"), meta: { section: "testimonials" }, beforeEnter: requireAdmin },
+      { path: "avis", name: "admin-testimonials", component: () => import("../pages/admin/ReviewsView.vue"), beforeEnter: requireAdmin },
+      { path: "avis/:id", name: "admin-review", component: () => import("../pages/admin/ReviewDetailView.vue"), beforeEnter: requireAdmin },
     ],
   },
 ];

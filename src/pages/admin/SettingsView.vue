@@ -16,6 +16,9 @@
       <FormField label="Adresse"><input v-model="draft.address" /></FormField>
       <FormField label="Quartier"><input v-model="draft.neighborhood" /></FormField>
       <FormField label="Lien Google Maps"><input v-model="draft.maps_url" type="url" /></FormField>
+      <FormField label="Lien des avis Google" hint="Facultatif. Uniquement une adresse https, quand la fiche Google existe.">
+        <input v-model="draft.google_reviews_url" type="url" placeholder="https://" />
+      </FormField>
     </FormSection>
     <FormSection title="Annonce">
       <FormField label="Texte du bandeau"><input v-model="draft.announcement_text" /></FormField>
@@ -82,6 +85,12 @@ async function load() {
 async function save() {
   saving.value = true;
   error.value = "";
+  const googleUrl = String(draft.value.google_reviews_url || "").trim();
+  if (googleUrl && !googleUrl.startsWith("https://")) {
+    error.value = "Le lien des avis Google doit commencer par https://.";
+    saving.value = false;
+    return;
+  }
   try {
     await updateRow("settings", rowId.value, {
       name: draft.value.name,
@@ -94,6 +103,7 @@ async function save() {
       address: draft.value.address,
       neighborhood: draft.value.neighborhood,
       maps_url: draft.value.maps_url,
+      google_reviews_url: String(draft.value.google_reviews_url || "").trim(),
       announcement_text: draft.value.announcement_text,
       announcement_starts_at: fromLocal(draft.value.announcement_starts_at),
       announcement_ends_at: fromLocal(draft.value.announcement_ends_at),

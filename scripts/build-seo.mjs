@@ -15,6 +15,7 @@ const PUBLIC_PATHS = [
   "/espace-de-fetes",
   "/galerie",
   "/contact",
+  "/avis",
   "/mentions-legales",
   "/politique-de-confidentialite",
 ];

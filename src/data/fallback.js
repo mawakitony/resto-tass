@@ -35,6 +35,7 @@ export const fallbackBundle = {
     announcement_starts_at: null,
     announcement_ends_at: null,
     price_range: "",
+    google_reviews_url: "",
     logo: null,
     hero_image: null,
     hero_video: null,

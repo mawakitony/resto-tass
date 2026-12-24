@@ -13,6 +13,10 @@
         <strong>{{ stats.messages }}</strong>
       </article>
       <article class="dash-card">
+        <span>Avis à valider</span>
+        <strong>{{ stats.reviews }}</strong>
+      </article>
+      <article class="dash-card">
         <span>Prochains événements</span>
         <strong>{{ stats.events }}</strong>
       </article>
@@ -75,7 +79,7 @@ const purging = ref(false);
 const confirmOpen = ref(false);
 const demoCount = ref(0);
 const recent = ref([]);
-const stats = ref({ reservations: 0, messages: 0, events: 0, promos: 0, unavailable: 0 });
+const stats = ref({ reservations: 0, messages: 0, reviews: 0, events: 0, promos: 0, unavailable: 0 });
 const demoFlag = useDemoFlagStore();
 
 async function load() {
@@ -83,9 +87,10 @@ async function load() {
   error.value = "";
   try {
     const now = new Date().toISOString();
-    const [reservations, messages, events, promotions, dishes, demo] = await Promise.all([
+    const [reservations, messages, reviews, events, promotions, dishes, demo] = await Promise.all([
       countWhere("reservation_requests", { status: "nouveau" }),
       countWhere("contact_messages", { status: "nouveau" }),
+      countWhere("review_submissions", { status: "en_attente" }),
       listRows("events", { select: "id,title,starts_at,ends_at,updated_at", order: "starts_at.asc" }),
       listRows("promotions", { select: "id,title,starts_at,ends_at,updated_at", order: "updated_at.desc" }),
       listRows("menu_items", { select: "id,name,is_available,updated_at", order: "updated_at.desc" }),
@@ -94,6 +99,7 @@ async function load() {
     stats.value = {
       reservations,
       messages,
+      reviews,
       events: events.filter((item) => isUpcoming(item)).length,
       promos: promotions.filter((item) => item.starts_at <= now && item.ends_at >= now).length,
       unavailable: dishes.filter((item) => item.is_available === false).length,

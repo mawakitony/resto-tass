@@ -56,6 +56,16 @@ Les horaires du site et la pastille de l’accueil suivent cette page.
 
 « À venir » ou « passé » se calcule tout seul à partir des dates.
 
+## 7. Valider un avis
+
+1. Ouvrez **Avis**. Le chiffre à côté du menu indique les avis en attente. L’onglet **À valider** les liste.
+2. Ouvrez un avis. Vous pouvez corriger une faute dans le prénom ou le texte. La note ne se change pas.
+3. Touchez **Publier** pour l’afficher sur l’accueil et sur `/avis`. S’il y a une erreur, l’avis n’est pas mis en ligne.
+4. Touchez **Refuser** pour qu’il n’apparaisse nulle part. **Supprimer** le retire définitivement.
+5. L’onglet **Publiés** montre les avis visibles. **Ajouter un avis** sert uniquement à un vrai avis reçu sur place ou sur Google.
+6. L’e-mail et le téléphone éventuels restent dans le détail de la demande. Ils ne sont jamais publiés.
+7. Dans **Établissement**, renseignez **Lien des avis Google** seulement quand la fiche Google existe, avec une adresse `https://`.
+
 ## Mot de passe oublié
 
 1. Allez sur `/connexion`.

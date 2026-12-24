@@ -26,6 +26,7 @@ const SETTINGS_FIELDS = [
   "opening_hours",
   "social_links",
   "price_range",
+  "google_reviews_url",
   "announcement_text",
   "announcement_starts_at",
   "announcement_ends_at",
@@ -80,7 +81,7 @@ function client(env) {
 export async function fetchSnapshot(env) {
   const api = client(env);
   const nowIso = new Date().toISOString();
-  const [settingsRows, promotions, events, demoCounts, poles, featured, gallery, venueRows, galleryRows] = await Promise.all([
+  const [settingsRows, promotions, events, demoCounts, poles, featured, gallery, testimonials, venueRows, galleryRows] = await Promise.all([
     api.rows("settings", { select: SETTINGS_FIELDS.join(","), is_published: "eq.true", limit: "1" }),
     api.rows("promotions", {
       select: PROMOTION_FIELDS.join(","),
@@ -99,6 +100,7 @@ export async function fetchSnapshot(env) {
     api.count("poles", "is_published=eq.true"),
     api.count("menu_items", "is_published=eq.true&is_featured=eq.true"),
     api.count("gallery_items", "is_published=eq.true"),
+    api.count("testimonials", "is_published=eq.true"),
     api.rows("poles", {
       select: "cover_image",
       kind: "eq.espace-de-fetes",
@@ -119,7 +121,7 @@ export async function fetchSnapshot(env) {
     nextEvent: events[0] || null,
     venueCover: venueRows[0]?.cover_image || null,
     galleryItems: galleryRows,
-    counts: { poles, featured, gallery },
+    counts: { poles, featured, gallery, testimonials },
   };
 }
 
