@@ -30,6 +30,8 @@ const SETTINGS_FIELDS = [
   "announcement_text",
   "announcement_starts_at",
   "announcement_ends_at",
+  "hero_image",
+  "logo",
 ];
 const PROMOTION_FIELDS = ["id", "slug", "title", "body", "link_url", "placements", "starts_at", "ends_at"];
 const EVENT_FIELDS = [
@@ -47,7 +49,7 @@ const DEV_TTL_MS = 30_000;
 
 /** Repli quand la base est injoignable : aucune place de bandeau réservée. */
 export function emptySnapshot() {
-  return { demo: false, settings: null, promotions: [], nextEvent: null, galleryItems: [], counts: {} };
+  return { demo: false, settings: null, promotions: [], nextEvent: null, featuredItem: null, galleryItems: [], counts: {} };
 }
 
 function client(env) {
@@ -81,7 +83,7 @@ function client(env) {
 export async function fetchSnapshot(env) {
   const api = client(env);
   const nowIso = new Date().toISOString();
-  const [settingsRows, promotions, events, demoCounts, poles, featured, gallery, testimonials, venueRows, galleryRows] = await Promise.all([
+  const [settingsRows, promotions, events, demoCounts, poles, featured, gallery, testimonials, venueRows, galleryRows, featuredRows] = await Promise.all([
     api.rows("settings", { select: SETTINGS_FIELDS.join(","), is_published: "eq.true", limit: "1" }),
     api.rows("promotions", {
       select: PROMOTION_FIELDS.join(","),
@@ -112,6 +114,13 @@ export async function fetchSnapshot(env) {
       is_published: "eq.true",
       order: "position.asc",
     }),
+    api.rows("menu_items", {
+      select: "name,prix_fcfa",
+      is_published: "eq.true",
+      is_featured: "eq.true",
+      order: "position.asc",
+      limit: "1",
+    }),
   ]);
   return {
     generatedAt: new Date().toISOString(),
@@ -119,6 +128,7 @@ export async function fetchSnapshot(env) {
     settings: settingsRows[0] || null,
     promotions,
     nextEvent: events[0] || null,
+    featuredItem: featuredRows[0] || null,
     venueCover: venueRows[0]?.cover_image || null,
     galleryItems: galleryRows,
     counts: { poles, featured, gallery, testimonials },
@@ -188,6 +198,7 @@ export function bootstrapSnapshotPlugin() {
         const snapshot = await current();
         const script = `<script>window.__RESTO_BOOTSTRAP__=${serializeSnapshot(snapshot)}</script>`;
         const base = String(env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+        const heroHref = mediaHref(snapshot.settings?.hero_image, base);
         const posterHref = mediaHref(snapshot.nextEvent?.poster || snapshot.nextEvent?.cover_image, base);
         const venueHref = mediaHref(snapshot.venueCover, base);
         const firstGallery = snapshot.galleryItems?.[0];
@@ -196,7 +207,7 @@ export function bootstrapSnapshotPlugin() {
           base
         );
         /* Précharge selon la route : l'affiche d'événement ne doit pas concurrencer la photo LCP de /espace-de-fetes. */
-        const preload = `<script>(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";var h="";if(p==="/espace-de-fetes")h=${JSON.stringify(venueHref)};else if(p==="/galerie")h=${JSON.stringify(galleryHref)};else if(p==="/"||p.indexOf("/evenements")===0)h=${JSON.stringify(posterHref)};if(h){var l=document.createElement("link");l.rel="preload";l.as="image";l.href=h;l.setAttribute("fetchpriority","high");document.head.appendChild(l);}}catch(e){}})();</script>\n    `;
+        const preload = `<script>(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";var h="";if(p==="/espace-de-fetes")h=${JSON.stringify(venueHref)};else if(p==="/galerie")h=${JSON.stringify(galleryHref)};else if(p==="/")h=${JSON.stringify(heroHref)};else if(p.indexOf("/evenements")===0)h=${JSON.stringify(posterHref)};if(h){var l=document.createElement("link");l.rel="preload";l.as="image";l.href=h;l.setAttribute("fetchpriority","high");document.head.appendChild(l);}}catch(e){}})();</script>\n    `;
         const inject = `${preload}${script}`;
         const entry = html.search(/<script type="module"/);
         if (entry === -1) return html.replace("</head>", `  ${inject}\n  </head>`);

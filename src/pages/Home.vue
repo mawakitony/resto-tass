@@ -3,7 +3,17 @@
     <div v-if="announceSlot" class="home-announce-slot">
       <AnnouncementStrip v-if="visibleAnnouncement" :key="visibleAnnouncement.id" :announcement="visibleAnnouncement" @dismiss="dismissAnnouncement" />
     </div>
-    <HomeHero :settings="settings" :poles="poles" :status="status" :ready="settingsReady" :chips-ready="settingsReady && isSettled(polesStore)" />
+    <HomeHero
+      :settings="settings"
+      :poles="poles"
+      :status="status"
+      :ready="settingsReady"
+      :chips-ready="settingsReady && isSettled(polesStore)"
+      :poles-ready="isSettled(polesStore)"
+      :featured="heroFeatured"
+      :next-event="heroEvent"
+      :gallery="galleryStore.items"
+    />
     <HomeSlot v-slot="{ loading }" name="poles" :state="polesState">
       <PoleCards :loading="loading" :poles="poles" :hours="hours" :now="now" />
     </HomeSlot>
@@ -135,6 +145,12 @@ const pastEvents = computed(() =>
 );
 
 const featured = computed(() => itemsStore.items.filter((item) => item.is_featured).slice(0, FEATURED_MAX));
+/* L'instantané fige la carte du premier affichage : un plat chargé ensuite ne doit pas remplacer le texte déjà visible. */
+const heroFeatured = computed(() => bootstrap.featuredItem || featured.value[0] || null);
+const heroEvent = computed(() => {
+  if (bootstrap.nextEvent && eventEnd(bootstrap.nextEvent) > now.value) return bootstrap.nextEvent;
+  return nextEvent.value;
+});
 
 function activePromotion(placement) {
   return (

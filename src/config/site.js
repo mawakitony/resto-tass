@@ -8,4 +8,6 @@ export const site = {
   locale: "fr",
   themeStorageKey: "resto-theme",
   themeColors: { light: "#f6f3ee", dark: "#121110" },
+  /* « animation » : scène codée du hero. « photo » : photo seule. Pas de champ en base. */
+  heroVisual: "animation",
 };

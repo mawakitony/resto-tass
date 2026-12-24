@@ -21,8 +21,38 @@
       </ul>
     </div>
 
-    <div class="hero-media" :class="{ 'is-loading': !ready }">
-      <template v-if="videoActive">
+    <div class="hero-media" :class="{ 'is-loading': !ready && !sceneOn, 'is-scene': sceneOn }">
+      <div v-if="sceneOn" class="hero-scene-frame" role="img" :aria-label="t('home.sceneLabel', { city: site.city })">
+      <HeroScene
+        ref="sceneRoot"
+        :poster="poster"
+        :tiles="sceneTiles"
+        :poles="scenePoles"
+        :photos="scenePhotos"
+        :dish-label="dishLabel"
+        :status-label="statusLabel"
+        :event-label="eventLabel"
+        :book-title="bookTitle"
+        :book-kicker="bookKicker"
+        :book-meta="bookMeta"
+        :book-label="t('home.sceneBook')"
+        :received-label="t('home.sceneReceived')"
+        :mark-src="markSrc"
+        :compact="compact"
+        :media-ready="mediaReady"
+      />
+      </div>
+      <button
+        v-if="sceneOn && motionAllowed"
+        type="button"
+        class="hero-video-toggle"
+        :aria-label="scenePaused ? t('home.playScene') : t('home.pauseScene')"
+        @click="toggleScene"
+      >
+        <svg v-if="scenePaused" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor" /></svg>
+        <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor" /></svg>
+      </button>
+      <template v-else-if="videoActive">
         <video
           ref="video"
           class="hero-visual"
@@ -67,9 +97,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n";
 import Button from "../ui/Button.vue";
 import SectionHeader from "../ui/SectionHeader.vue";
+import HeroScene from "./HeroScene.vue";
 import { site } from "../../config/site.js";
-import { assetUrl, mediaSrc } from "../../lib/content.js";
-import { formatOpenLabel } from "../../lib/hours.js";
+import { assetUrl, formatFcfa, mediaSrc } from "../../lib/content.js";
+import { formatOpenLabel, formatTimeOf } from "../../lib/hours.js";
+import { enqueueMotion } from "../../motion/queue.js";
 
 const props = defineProps({
   settings: { type: Object, required: true },
@@ -78,18 +110,69 @@ const props = defineProps({
   ready: { type: Boolean, default: false },
   /* Pastilles affichées d'un bloc : une arrivée en deux temps ferait glisser les premières. */
   chipsReady: { type: Boolean, default: false },
+  featured: { type: Object, default: null },
+  nextEvent: { type: Object, default: null },
+  gallery: { type: Array, default: () => [] },
+  polesReady: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
 const video = ref(null);
+const sceneRoot = ref(null);
 const allowVideo = ref(false);
 const paused = ref(true);
+const compact = ref(false);
+const mediaReady = ref(false);
+const motionAllowed = ref(false);
+const scenePaused = ref(false);
 let observer;
+let sceneControl = null;
 
 const statusLabel = computed(() => formatOpenLabel(props.status, t));
 const poster = computed(() => mediaSrc(props.settings.hero_image || props.settings.hero_video?.poster || null));
 const videoSrc = computed(() => (props.settings.hero_video?.path ? assetUrl(props.settings.hero_video.path) : ""));
 const videoActive = computed(() => allowVideo.value && Boolean(videoSrc.value));
+const sceneOn = computed(() => site.heroVisual === "animation" && Boolean(poster.value.src));
+const markSrc = computed(() => {
+  const logo = mediaSrc(props.settings.logo);
+  return logo.srcSm || logo.src || "/mark-bar-resto.webp";
+});
+
+const TILE_KINDS = ["bar", "restaurant", "patisserie", "fast-food", "espace-de-fetes"];
+const sceneTiles = computed(() => TILE_KINDS.map((kind) => ({ kind })));
+const scenePoles = computed(() =>
+  props.poles.slice(0, 5).map((pole) => {
+    const cover = mediaSrc(pole.cover_image);
+    return { key: pole.id || pole.slug, name: pole.name, cover: cover.srcSm || cover.src };
+  })
+);
+const scenePhotos = computed(() =>
+  props.gallery
+    .filter((item) => (item.album === "soirees" || item.album === "espace-de-fetes") && item.type !== "video" && item.image)
+    .slice(0, 5)
+    .map((item) => {
+      const image = mediaSrc(item.image);
+      return { key: item.id || item.slug, src: image.srcSm || image.src };
+    })
+    .filter((item) => item.src)
+);
+const dishLabel = computed(() => {
+  const item = props.featured;
+  if (!item?.name || item.prix_fcfa == null || item.prix_fcfa === "") return "";
+  return `${item.name} · ${formatFcfa(item.prix_fcfa)}`;
+});
+const eventLabel = computed(() => {
+  const event = props.nextEvent;
+  if (!event?.starts_at || !event.title) return "";
+  const day = new Intl.DateTimeFormat(t("home.sceneLocale"), { timeZone: "Africa/Lome", weekday: "short" }).format(new Date(event.starts_at));
+  return `${day} ${formatTimeOf(event.starts_at)} · ${event.title}`;
+});
+const bookTitle = computed(() => props.featured?.name || props.nextEvent?.title || "");
+const bookKicker = computed(() => (props.featured?.name ? t("home.sceneDish") : t("home.sceneEvent")));
+const bookMeta = computed(() => {
+  if (props.featured?.prix_fcfa != null && props.featured?.prix_fcfa !== "") return formatFcfa(props.featured.prix_fcfa);
+  return eventLabel.value;
+});
 const focusStyle = computed(() => {
   const { focusX, focusY } = poster.value;
   if (focusX == null || focusY == null) return undefined;
@@ -146,12 +229,60 @@ watch(videoActive, async (active) => {
   if (video.value) startWhenIdle(video.value);
 });
 
+function slowConnection() {
+  const connection = navigator.connection;
+  if (connection?.saveData) return true;
+  return /(^|-)(2g|3g)$/.test(connection?.effectiveType || "");
+}
+
+function rememberScenePause(pausedNow) {
+  try {
+    sessionStorage.setItem("hero-motion-paused", pausedNow ? "1" : "0");
+  } catch {
+    /* sessionStorage indisponible */
+  }
+}
+
+function toggleScene() {
+  if (!sceneControl) {
+    scenePaused.value = !scenePaused.value;
+    rememberScenePause(scenePaused.value);
+    return;
+  }
+  if (scenePaused.value) sceneControl.play();
+  else sceneControl.pause();
+  scenePaused.value = sceneControl.paused();
+}
+
 onMounted(() => {
   allowVideo.value = canPlayAmbient();
+  compact.value = window.matchMedia("(max-width: 767px)").matches;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  motionAllowed.value = sceneOn.value && !reduced && !slowConnection();
+  try {
+    scenePaused.value = sessionStorage.getItem("hero-motion-paused") === "1";
+  } catch {
+    scenePaused.value = false;
+  }
+  if (!motionAllowed.value) return;
+  enqueueMotion(async () => {
+    const started = Date.now();
+    while (!props.polesReady && Date.now() - started < 4000) {
+      await new Promise((resolve) => window.setTimeout(resolve, 40));
+    }
+    mediaReady.value = true;
+    await nextTick();
+    const root = sceneRoot.value?.$el;
+    if (!root) return;
+    const { startHeroScene } = await import("../../motion/heroScene.js");
+    sceneControl = await startHeroScene(root);
+    if (scenePaused.value) sceneControl.pause();
+  }, { priority: 15 });
 });
 
 onBeforeUnmount(() => {
   observer?.disconnect();
+  sceneControl?.destroy();
 });
 </script>
 
@@ -241,6 +372,25 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-card);
   background: var(--surface-2);
   animation: hero-up 0.7s var(--ease) 0.2s both;
+}
+
+.hero-media.is-scene {
+  background: var(--paper);
+}
+
+.hero-scene-frame {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-media.is-scene .hero-video-toggle {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.hero-media.is-scene .hero-video-toggle:focus-visible {
+  outline-color: var(--focus-ring);
 }
 
 .hero-media.is-loading {
