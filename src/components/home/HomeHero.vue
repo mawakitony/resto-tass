@@ -21,43 +21,56 @@
       </ul>
     </div>
 
-    <div class="hero-media" :class="{ 'is-loading': !ready }">
-      <template v-if="videoActive">
-        <video
-          ref="video"
-          class="hero-visual"
-          :src="videoSrc"
-          :poster="poster.src || undefined"
-          muted
-          loop
-          playsinline
-          preload="none"
-          disablepictureinpicture
-          aria-hidden="true"
-          @play="paused = false"
-          @pause="paused = true"
-        ></video>
-        <button type="button" class="hero-video-toggle" :aria-label="paused ? t('home.playVideo') : t('home.pauseVideo')" @click="toggleVideo">
-          <svg v-if="paused" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor" /></svg>
-          <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor" /></svg>
-        </button>
-      </template>
+    <div class="hero-frame">
+    <div
+      class="hero-media"
+      :class="{ 'is-loading': !ready && !poster.src }"
+      role="img"
+      :aria-label="poster.alt || t('home.heroAlt')"
+    >
       <img
-        v-else-if="poster.src"
+        v-if="poster.src"
         class="hero-visual"
         :src="poster.src"
         :srcset="poster.srcset || undefined"
         sizes="(min-width: 960px) 560px, calc(100vw - 40px)"
-        :width="poster.width || 1600"
-        :height="poster.height || 1200"
-        :alt="poster.alt"
+        :width="poster.width || 1200"
+        :height="poster.height || 1500"
+        alt=""
         :style="focusStyle"
         fetchpriority="high"
-        decoding="async"
+        decoding="sync"
       />
-      <div v-else-if="ready" class="hero-fallback ink-grain" aria-hidden="true">
+      <video
+        v-if="videoMounted"
+        ref="video"
+        class="hero-visual hero-video"
+        :class="{ 'is-on': videoVisible }"
+        :src="videoSrc"
+        muted
+        loop
+        playsinline
+        preload="none"
+        disablepictureinpicture
+        aria-hidden="true"
+        @playing="videoVisible = true"
+        @play="paused = false"
+        @pause="paused = true"
+      ></video>
+      <div v-if="ready && !poster.src" class="hero-fallback ink-grain" aria-hidden="true">
         <span>{{ site.name }}</span>
       </div>
+    </div>
+      <button
+        v-if="videoVisible"
+        type="button"
+        class="hero-video-toggle"
+        :aria-label="paused ? t('home.playVideo') : t('home.pauseVideo')"
+        @click="toggleVideo"
+      >
+        <svg v-if="paused" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor" /></svg>
+        <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor" /></svg>
+      </button>
     </div>
   </section>
 </template>
@@ -68,6 +81,7 @@ import { useI18n } from "vue-i18n";
 import Button from "../ui/Button.vue";
 import SectionHeader from "../ui/SectionHeader.vue";
 import { site } from "../../config/site.js";
+import { bootstrap } from "../../lib/bootstrap.js";
 import { assetUrl, mediaSrc } from "../../lib/content.js";
 import { formatOpenLabel } from "../../lib/hours.js";
 
@@ -82,50 +96,135 @@ const props = defineProps({
 
 const { t } = useI18n();
 const video = ref(null);
-const allowVideo = ref(false);
+const videoMounted = ref(false);
+const videoVisible = ref(false);
 const paused = ref(true);
 let observer;
+let onScreen = true;
 
 const statusLabel = computed(() => formatOpenLabel(props.status, t));
-const poster = computed(() => mediaSrc(props.settings.hero_image || props.settings.hero_video?.poster || null));
-const videoSrc = computed(() => (props.settings.hero_video?.path ? assetUrl(props.settings.hero_video.path) : ""));
-const videoActive = computed(() => allowVideo.value && Boolean(videoSrc.value));
+const poster = computed(() => {
+  const image = props.settings.hero_video?.poster || props.settings.hero_image || null;
+  const media = mediaSrc(image);
+  if (!image || typeof image !== "object") return media;
+  const local = bootstrap.heroLcp || {};
+  const src = local[image.path] || media.src;
+  const small = image.sm_path ? local[image.sm_path] || media.srcSm : "";
+  return {
+    ...media,
+    src,
+    srcSm: small || src,
+    srcset: small && src ? `${small} ${image.sm_width || 600}w, ${src} ${image.width || 1200}w` : media.srcset,
+  };
+});
+const videoSrc = computed(() => {
+  const path = props.settings.hero_video?.path;
+  if (!path) return "";
+  const mobile = window.matchMedia("(max-width: 767px)").matches;
+  return assetUrl(mobile ? mobileVideoPath(path) : path);
+});
 const focusStyle = computed(() => {
   const { focusX, focusY } = poster.value;
   if (focusX == null || focusY == null) return undefined;
   return { objectPosition: `${focusX * 100}% ${focusY * 100}%` };
 });
 
-/** Vidéo d'ambiance : grand écran, bonne connexion, ni saveData, ni 2G/3G, ni mouvement réduit. */
+function mobileVideoPath(path) {
+  return String(path).replace(/(\.[a-z0-9]+)$/i, "-540$1");
+}
+
+/** Vidéo après le LCP : mouvement autorisé, connexion rapide, sans saveData. Le mobile prend le fichier -540. */
 function canPlayAmbient() {
-  if (!window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) return false;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   const connection = navigator.connection;
   if (connection?.saveData) return false;
   if (/(^|-)(2g|3g)$/.test(connection?.effectiveType || "")) return false;
-  return true;
+  return Boolean(props.settings.hero_video?.path);
 }
 
-function startWhenIdle(element) {
-  const play = () => {
-    if (video.value !== element) return;
-    element.play().catch(() => {
-      paused.value = true;
-    });
+function afterLcp(callback) {
+  let done = false;
+  const run = () => {
+    if (done) return;
+    done = true;
+    callback();
   };
   const idle = () => {
-    if ("requestIdleCallback" in window) window.requestIdleCallback(play, { timeout: 3000 });
-    else window.setTimeout(play, 1200);
+    if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 2500 });
+    else window.setTimeout(run, 200);
   };
-  if (document.readyState === "complete") idle();
-  else window.addEventListener("load", idle, { once: true });
+  /* Le premier candidat LCP est souvent le titre. La vidéo attend que le poster soit le LCP, puis l'inactivité. */
+  let waits = 0;
+  const afterPoster = () => {
+    const img = document.querySelector("img.hero-visual");
+    if (!img) {
+      if (waits < 40) {
+        waits += 1;
+        window.setTimeout(afterPoster, 50);
+      } else idle();
+      return;
+    }
+    const waitForPosterLcp = () => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        idle();
+      };
+      const posterIsLcp = () => {
+        const entries = performance.getEntriesByType("largest-contentful-paint");
+        const last = entries[entries.length - 1];
+        return Boolean(last && (last.element === img || last.url === img.currentSrc || last.url === img.src));
+      };
+      if (posterIsLcp()) {
+        finish();
+        return;
+      }
+      try {
+        const observerLcp = new PerformanceObserver(() => {
+          if (!posterIsLcp()) return;
+          observerLcp.disconnect();
+          finish();
+        });
+        observerLcp.observe({ type: "largest-contentful-paint", buffered: true });
+        window.setTimeout(() => {
+          observerLcp.disconnect();
+          finish();
+        }, 2000);
+      } catch {
+        finish();
+      }
+    };
+    const ready = () => {
+      if (typeof img.decode === "function") img.decode().then(waitForPosterLcp, waitForPosterLcp);
+      else waitForPosterLcp();
+    };
+    if (img.complete && img.naturalWidth) ready();
+    else {
+      img.addEventListener("load", ready, { once: true });
+      img.addEventListener("error", idle, { once: true });
+    }
+  };
+  if (document.readyState === "complete") afterPoster();
+  else window.addEventListener("load", afterPoster, { once: true });
+}
+
+function bindVideo(element) {
   observer?.disconnect();
   observer = new IntersectionObserver(([entry]) => {
+    onScreen = Boolean(entry?.isIntersecting);
     if (!entry || element.dataset.userPaused === "1") return;
-    if (entry.isIntersecting) element.play().catch(() => {});
+    if (entry.isIntersecting && !document.hidden) element.play().catch(() => {});
     else element.pause();
   });
   observer.observe(element);
+}
+
+function onVisibility() {
+  const element = video.value;
+  if (!element || element.dataset.userPaused === "1") return;
+  if (document.hidden || !onScreen) element.pause();
+  else element.play().catch(() => {});
 }
 
 function toggleVideo() {
@@ -140,18 +239,34 @@ function toggleVideo() {
   }
 }
 
-watch(videoActive, async (active) => {
-  if (!active) return;
+watch(videoMounted, async (mounted) => {
+  if (!mounted) return;
   await nextTick();
-  if (video.value) startWhenIdle(video.value);
+  if (!video.value) return;
+  bindVideo(video.value);
+  video.value.play().catch(() => {
+    paused.value = true;
+  });
 });
 
+watch(
+  () => props.settings.hero_video?.path,
+  (path) => {
+    if (!path || videoMounted.value || !canPlayAmbient()) return;
+    afterLcp(() => {
+      if (!videoMounted.value && canPlayAmbient()) videoMounted.value = true;
+    });
+  },
+  { immediate: true }
+);
+
 onMounted(() => {
-  allowVideo.value = canPlayAmbient();
+  document.addEventListener("visibilitychange", onVisibility);
 });
 
 onBeforeUnmount(() => {
   observer?.disconnect();
+  document.removeEventListener("visibilitychange", onVisibility);
 });
 </script>
 
@@ -234,13 +349,37 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
+.hero-frame {
+  position: relative;
+  min-width: 0;
+}
+
 .hero-media {
   position: relative;
   overflow: hidden;
   aspect-ratio: 4 / 3;
-  border-radius: var(--radius-card);
-  background: var(--surface-2);
+  background: transparent;
   animation: hero-up 0.7s var(--ease) 0.2s both;
+  -webkit-mask-image: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    #000 34%,
+    rgba(0, 0, 0, 0.86) 50%,
+    rgba(0, 0, 0, 0.48) 66%,
+    rgba(0, 0, 0, 0.16) 82%,
+    transparent 100%
+  );
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-image: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    #000 34%,
+    rgba(0, 0, 0, 0.86) 50%,
+    rgba(0, 0, 0, 0.48) 66%,
+    rgba(0, 0, 0, 0.16) 82%,
+    transparent 100%
+  );
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
 }
 
 .hero-media.is-loading {
@@ -254,6 +393,23 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.hero-video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.45s var(--ease);
+}
+
+.hero-video.is-on {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-video {
+    transition: none;
+  }
 }
 
 .hero-fallback {
@@ -279,8 +435,9 @@ onBeforeUnmount(() => {
 
 .hero-video-toggle {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
+  right: 20%;
+  bottom: 16%;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 44px;
@@ -312,6 +469,12 @@ onBeforeUnmount(() => {
   }
 }
 
+@media (max-width: 959px) {
+  .hero-frame {
+    order: -1;
+  }
+}
+
 @media (min-width: 640px) {
   .hero-chips {
     min-height: 80px;
@@ -325,9 +488,14 @@ onBeforeUnmount(() => {
     gap: 48px;
   }
 
+  .hero-frame,
+  .hero-media {
+    min-height: 560px;
+  }
+
   .hero-media {
     aspect-ratio: auto;
-    min-height: 560px;
+    height: 100%;
   }
 }
 

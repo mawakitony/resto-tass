@@ -28,7 +28,7 @@ async function toWebp(file, maxWidthOrHeight) {
 async function put(path, file, contentType) {
   if (file.size > MAX_UPLOAD_BYTES) throw new Error("too-large");
   const body = new Uint8Array(await file.arrayBuffer());
-  const { error } = await supabase.storage.from("media").upload(path, body, { contentType, upsert: false });
+  const { error } = await supabase.storage.from("media").upload(path, body, { contentType, upsert: true });
   if (error) throw error;
 }
 
@@ -53,11 +53,11 @@ export async function uploadImagePair(file, folder = "images") {
   };
 }
 
-export async function uploadVideo(file, folder = "videos") {
+export async function uploadVideo(file, folder = "videos", fixedPath = "") {
   if (!supabase) throw new Error("config");
   const check = checkVideoFile(file);
   if (!check.ok) throw new Error(check.message);
-  const path = `${folder}/${crypto.randomUUID()}.mp4`;
+  const path = fixedPath || `${folder}/${crypto.randomUUID()}.mp4`;
   await put(path, file, "video/mp4");
   return { path, warning: check.warning };
 }

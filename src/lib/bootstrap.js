@@ -13,6 +13,7 @@ function readBootstrap() {
     nextEvent: value.nextEvent && typeof value.nextEvent === "object" ? value.nextEvent : null,
     galleryItems: Array.isArray(value.galleryItems) ? value.galleryItems : [],
     counts: value.counts && typeof value.counts === "object" ? value.counts : {},
+    heroLcp: value.heroLcp && typeof value.heroLcp === "object" ? value.heroLcp : {},
   };
 }
 

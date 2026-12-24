@@ -66,6 +66,17 @@ Les horaires du site et la pastille de l’accueil suivent cette page.
 6. L’e-mail et le téléphone éventuels restent dans le détail de la demande. Ils ne sont jamais publiés.
 7. Dans **Établissement**, renseignez **Lien des avis Google** seulement quand la fiche Google existe, avec une adresse `https://`.
 
+## 8. Changer la vidéo de l’accueil
+
+1. Préparez trois fichiers : la vidéo principale en MP4 (720 × 900, sans son), la version mobile dont le nom reprend le même chemin avec `-540` avant `.mp4`, et une image poster.
+2. Ouvrez **Établissement**, section **Vidéo de l’accueil**.
+3. Choisissez le poster, puis la vidéo principale, puis la vidéo mobile.
+4. Vérifiez le texte alternatif du poster, puis enregistrez.
+
+Sur le site, le poster s’affiche d’abord. La vidéo ne se charge ensuite que si le mouvement est autorisé et si la connexion est rapide, sans économie de données. Sur téléphone, c’est la version `-540` qui est lue. En mouvement réduit ou en connexion lente, le poster reste seul.
+
+La vidéo réseaux sociaux n’est pas utilisée sur le site : c’est un fichier à part, à publier dans l’application de votre choix.
+
 ## Mot de passe oublié
 
 1. Allez sur `/connexion`.

@@ -25,6 +25,38 @@
       <FormField label="Début"><input v-model="draft.announcement_starts_at" type="datetime-local" /></FormField>
       <FormField label="Fin"><input v-model="draft.announcement_ends_at" type="datetime-local" /></FormField>
     </FormSection>
+    <FormSection title="Vidéo de l'accueil">
+      <p class="field-meta">MP4 4:5, sans son. La version mobile doit être le même chemin avec le suffixe -540. Le poster s'affiche en premier.</p>
+      <ImageUploader
+        label="Poster"
+        :src="posterPreview"
+        :busy="busy === 'poster'"
+        hint="Image affichée avant la vidéo, et seule image si le mouvement est réduit."
+        @select="onPoster"
+        @reject="error = $event"
+      />
+      <FormField label="Texte alternatif du poster">
+        <input v-model="posterAlt" />
+      </FormField>
+      <ImageUploader
+        label="Vidéo principale"
+        accept="video/mp4"
+        :busy="busy === 'video'"
+        hint="Fichier MP4, 10 Mo maximum."
+        @select="onVideo"
+        @reject="error = $event"
+      />
+      <p v-if="draft.hero_video?.path" class="field-meta">Fichier actuel : {{ draft.hero_video.path }}</p>
+      <ImageUploader
+        label="Vidéo mobile"
+        accept="video/mp4"
+        :busy="busy === 'mobile'"
+        hint="Même nom que la vidéo principale, avec -540 avant .mp4."
+        @select="onMobile"
+        @reject="error = $event"
+      />
+      <p v-if="warning" class="field-meta">{{ warning }}</p>
+    </FormSection>
     <FormSection title="Réseaux">
       <div v-for="(link, index) in draft.social_links" :key="index" class="hours-range">
         <input v-model="link.label" placeholder="Libellé" />
@@ -38,20 +70,27 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import PageHeader from "../../components/admin/PageHeader.vue";
 import Skeleton from "../../components/admin/Skeleton.vue";
 import FormSection from "../../components/admin/FormSection.vue";
 import FormField from "../../components/admin/FormField.vue";
 import SaveBar from "../../components/admin/SaveBar.vue";
 import { pushToast } from "../../components/admin/toastState";
+import ImageUploader from "../../components/admin/ImageUploader.vue";
 import { listRows, updateRow } from "../../lib/adminApi";
+import { assetUrl } from "../../lib/content";
+import { uploadImagePair, uploadVideo } from "../../lib/mediaUpload";
 
 const loading = ref(true);
 const saving = ref(false);
 const error = ref("");
+const warning = ref("");
+const busy = ref("");
 const draft = ref(null);
 const rowId = ref("");
+const posterAlt = ref("");
+const posterPreview = computed(() => assetUrl(draft.value?.hero_video?.poster?.sm_path || draft.value?.hero_video?.poster?.path || ""));
 
 function toLocal(value) {
   if (!value) return "";
@@ -74,7 +113,9 @@ async function load() {
       social_links: Array.isArray(row.social_links) ? row.social_links.map((item) => ({ ...item })) : [],
       announcement_starts_at: toLocal(row.announcement_starts_at),
       announcement_ends_at: toLocal(row.announcement_ends_at),
+      hero_video: row.hero_video || null,
     };
+    posterAlt.value = row.hero_video?.poster?.alt || "";
   } catch {
     error.value = "Impossible de charger l'établissement.";
   } finally {
@@ -108,12 +149,77 @@ async function save() {
       announcement_starts_at: fromLocal(draft.value.announcement_starts_at),
       announcement_ends_at: fromLocal(draft.value.announcement_ends_at),
       social_links: draft.value.social_links.filter((item) => item.url),
+      hero_video: heroPayload(),
     });
     pushToast("Établissement enregistré.");
   } catch {
     error.value = "L'enregistrement a échoué. Vérifiez le numéro WhatsApp (+…).";
   } finally {
     saving.value = false;
+  }
+}
+
+function heroPayload() {
+  const video = draft.value.hero_video;
+  if (!video?.path || !video?.poster?.path) return null;
+  return {
+    path: video.path,
+    poster: { ...video.poster, alt: posterAlt.value.trim() || video.poster.alt },
+  };
+}
+
+function mobileVideoPath(path) {
+  return String(path).replace(/(\.[a-z0-9]+)$/i, "-540$1");
+}
+
+async function onPoster(file) {
+  busy.value = "poster";
+  error.value = "";
+  try {
+    const uploaded = await uploadImagePair(file, "hero");
+    const alt = posterAlt.value.trim() || "Illustration de l'accueil.";
+    posterAlt.value = alt;
+    draft.value.hero_video = {
+      ...(draft.value.hero_video || {}),
+      poster: { ...uploaded, alt },
+    };
+  } catch {
+    error.value = "Le poster n'a pas pu être envoyé.";
+  } finally {
+    busy.value = "";
+  }
+}
+
+async function onVideo(file) {
+  busy.value = "video";
+  error.value = "";
+  warning.value = "";
+  try {
+    const uploaded = await uploadVideo(file, "hero", "hero/hero-720.mp4");
+    draft.value.hero_video = { ...(draft.value.hero_video || {}), path: uploaded.path };
+    warning.value = uploaded.warning || "Envoyez aussi la vidéo mobile.";
+  } catch (err) {
+    error.value = err?.message || "La vidéo n'a pas pu être envoyée.";
+  } finally {
+    busy.value = "";
+  }
+}
+
+async function onMobile(file) {
+  const path = draft.value.hero_video?.path;
+  if (!path) {
+    error.value = "Envoyez d'abord la vidéo principale.";
+    return;
+  }
+  busy.value = "mobile";
+  error.value = "";
+  try {
+    await uploadVideo(file, "hero", mobileVideoPath(path));
+    warning.value = "Vidéo mobile enregistrée.";
+  } catch (err) {
+    error.value = err?.message || "La vidéo mobile n'a pas pu être envoyée.";
+  } finally {
+    busy.value = "";
   }
 }
 

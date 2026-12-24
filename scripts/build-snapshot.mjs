@@ -30,6 +30,8 @@ const SETTINGS_FIELDS = [
   "announcement_text",
   "announcement_starts_at",
   "announcement_ends_at",
+  "hero_image",
+  "hero_video",
 ];
 const PROMOTION_FIELDS = ["id", "slug", "title", "body", "link_url", "placements", "starts_at", "ends_at"];
 const EVENT_FIELDS = [
@@ -47,7 +49,7 @@ const DEV_TTL_MS = 30_000;
 
 /** Repli quand la base est injoignable : aucune place de bandeau réservée. */
 export function emptySnapshot() {
-  return { demo: false, settings: null, promotions: [], nextEvent: null, galleryItems: [], counts: {} };
+  return { demo: false, settings: null, promotions: [], nextEvent: null, galleryItems: [], counts: {}, heroLcp: {} };
 }
 
 function client(env) {
@@ -132,6 +134,30 @@ function mediaHref(image, base) {
   return `${base}/storage/v1/object/public/media/${path.replace(/^\/+/, "")}`;
 }
 
+function storageHref(storagePath, base) {
+  if (!storagePath || !base) return "";
+  if (/^https?:\/\//i.test(storagePath)) return storagePath;
+  return `${base}/storage/v1/object/public/media/${String(storagePath).replace(/^\/+/, "")}`;
+}
+
+/** Copie le poster sur l'origine du site : le LCP évite une seconde connexion vers le stockage. */
+async function copyHeroPosters(snapshot, base) {
+  const poster = snapshot.settings?.hero_video?.poster || snapshot.settings?.hero_image;
+  const paths = [poster?.path, poster?.sm_path].filter((value) => typeof value === "string" && value);
+  const files = {};
+  for (const storagePath of paths) {
+    const response = await fetch(storageHref(storagePath, base), { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!response.ok) return {};
+    const name = storagePath.split("/").pop();
+    if (!name) return {};
+    files[storagePath] = {
+      href: `/hero-lcp/${name}`,
+      bytes: Buffer.from(await response.arrayBuffer()),
+    };
+  }
+  return files;
+}
+
 /** Ne lève jamais : renvoie le repli et la raison de l'échec. */
 export async function buildSnapshot(env) {
   try {
@@ -163,6 +189,7 @@ export function bootstrapSnapshotPlugin() {
   let logger = console;
   let cached = null;
   let cachedAt = 0;
+  let heroFiles = {};
 
   async function current() {
     const fresh = cached && (command === "build" || Date.now() - cachedAt < DEV_TTL_MS);
@@ -170,9 +197,20 @@ export function bootstrapSnapshotPlugin() {
     const { snapshot, error } = await buildSnapshot(env);
     if (error) logger.warn(`[bootstrap] instantané indisponible (${error}) : repli sans bandeau.`);
     else logger.info(`[bootstrap] ${describe(snapshot)}`);
+    const base = String(env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+    try {
+      heroFiles = error ? {} : await copyHeroPosters(snapshot, base);
+    } catch {
+      heroFiles = {};
+    }
+    snapshot.heroLcp = Object.fromEntries(Object.entries(heroFiles).map(([storagePath, file]) => [storagePath, file.href]));
     cached = snapshot;
     cachedAt = Date.now();
     return snapshot;
+  }
+
+  function heroHref(storagePath, base) {
+    return heroFiles[storagePath]?.href || storageHref(storagePath, base);
   }
 
   return {
@@ -189,6 +227,11 @@ export function bootstrapSnapshotPlugin() {
         const script = `<script>window.__RESTO_BOOTSTRAP__=${serializeSnapshot(snapshot)}</script>`;
         const base = String(env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
         const posterHref = mediaHref(snapshot.nextEvent?.poster || snapshot.nextEvent?.cover_image, base);
+        const heroPoster = snapshot.settings?.hero_video?.poster || snapshot.settings?.hero_image;
+        const heroPosterHref = heroPoster?.path ? heroHref(heroPoster.path, base) : mediaHref(heroPoster, base);
+        const heroSrcset = heroPoster?.sm_path && heroPoster?.path
+          ? `${heroHref(heroPoster.sm_path, base)} ${heroPoster.sm_width || 600}w, ${heroHref(heroPoster.path, base)} ${heroPoster.width || 1200}w`
+          : "";
         const venueHref = mediaHref(snapshot.venueCover, base);
         const firstGallery = snapshot.galleryItems?.[0];
         const galleryHref = mediaHref(
@@ -196,12 +239,31 @@ export function bootstrapSnapshotPlugin() {
           base
         );
         /* Précharge selon la route : l'affiche d'événement ne doit pas concurrencer la photo LCP de /espace-de-fetes. */
-        const preload = `<script>(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";var h="";if(p==="/espace-de-fetes")h=${JSON.stringify(venueHref)};else if(p==="/galerie")h=${JSON.stringify(galleryHref)};else if(p==="/"||p.indexOf("/evenements")===0)h=${JSON.stringify(posterHref)};if(h){var l=document.createElement("link");l.rel="preload";l.as="image";l.href=h;l.setAttribute("fetchpriority","high");document.head.appendChild(l);}}catch(e){}})();</script>\n    `;
+        const preload = `<script>(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";var h="";var ss="";var sz="";if(p==="/"){h=${JSON.stringify(heroPosterHref)};ss=${JSON.stringify(heroSrcset)};sz="(min-width: 960px) 560px, calc(100vw - 40px)";}else if(p==="/espace-de-fetes")h=${JSON.stringify(venueHref)};else if(p==="/galerie")h=${JSON.stringify(galleryHref)};else if(p.indexOf("/evenements")===0)h=${JSON.stringify(posterHref)};if(h){var l=document.createElement("link");l.rel="preload";l.as="image";l.href=h;if(ss){l.setAttribute("imagesrcset",ss);l.setAttribute("imagesizes",sz);}l.setAttribute("fetchpriority","high");document.head.appendChild(l);}}catch(e){}})();</script>\n    `;
         const inject = `${preload}${script}`;
         const entry = html.search(/<script type="module"/);
         if (entry === -1) return html.replace("</head>", `  ${inject}\n  </head>`);
         return `${html.slice(0, entry)}${inject}\n    ${html.slice(entry)}`;
       },
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const href = req.url?.split("?")[0] || "";
+        const file = Object.values(heroFiles).find((entry) => entry.href === href);
+        if (!file) {
+          next();
+          return;
+        }
+        res.setHeader("Content-Type", "image/webp");
+        res.setHeader("Cache-Control", "no-cache");
+        res.end(file.bytes);
+      });
+    },
+    async generateBundle() {
+      await current();
+      for (const file of Object.values(heroFiles)) {
+        this.emitFile({ type: "asset", fileName: file.href.replace(/^\//, ""), source: file.bytes });
+      }
     },
   };
 }

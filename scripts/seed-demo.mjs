@@ -221,7 +221,18 @@ async function main() {
       opening_hours: HOURS,
       price_range: "$$",
       hero_image: images["hero-1"],
-      hero_video: null,
+      hero_video: {
+        path: "hero/hero-720.mp4",
+        poster: {
+          path: "hero/hero-poster-1200.webp",
+          sm_path: "hero/hero-poster-600.webp",
+          width: 1200,
+          height: 1500,
+          sm_width: 600,
+          sm_height: 750,
+          alt: "Illustration du bar et du restaurant, un toast et un gâteau sous les guirlandes.",
+        },
+      },
       logo: {
         path: "placeholder/logo-mark.png",
         alt: "Bar Resto",
@@ -236,6 +247,7 @@ async function main() {
     { slug: "demo-patisserie", position: 3, kind: "patisserie", name: "Pâtisserie", tagline: "Douceurs du jour", description: "Gâteaux, viennoiseries et desserts.", cover_image: images["pastry-1"], event_types: [], whatsapp_message: "Bonjour, je souhaite commander en pâtisserie." },
     { slug: "demo-fast-food", position: 4, kind: "fast-food", name: "Fast-food", tagline: "Rapide et copieux", description: "Burgers, pizzas et menus à emporter.", cover_image: images["burger-demo"], event_types: [], whatsapp_message: "Bonjour, je souhaite commander au fast-food." },
     { slug: "demo-espace-de-fetes", position: 5, kind: "espace-de-fetes", name: "Espace de fêtes", tagline: "Privatisation et événements", description: "Salle pour anniversaires, mariages et soirées d'entreprise.", cover_image: images["venue-1"], capacity: 200, event_types: ["anniversaire", "mariage", "entreprise", "soirée"], whatsapp_message: "Bonjour, je souhaite un devis pour l'espace de fêtes." },
+    { slug: "demo-terrain-de-basket", position: 6, kind: "autre", name: "Terrain de basket", tagline: "Jouer entre deux services", description: "Terrain de basket ouvert aux clients, à côté de l'espace de fêtes.", cover_image: images["venue-2"], event_types: [], whatsapp_message: "Bonjour, je souhaite des infos sur le terrain de basket." },
   ]);
   const poleBySlug = Object.fromEntries(poles.map((p) => [p.slug, p]));
 

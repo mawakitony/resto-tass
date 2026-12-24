@@ -12,6 +12,12 @@ dist/
 
 .vercel
 tools-local/
+motion/node_modules/
+motion/out/
+
 backups/
 docs/assets/logo-bar-resto/
 docs/assets/previews/
+docs/assets/livrables/social.mp4
+docs/assets/hero-scenes/
+scripts/capture-home.mjs
