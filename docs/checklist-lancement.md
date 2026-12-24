@@ -34,6 +34,7 @@ Qui :
 - [ ] Relire la pastille Ouvert / Fermé, la page Contact et le pied de page. **moi**
 - [ ] Fournir les vraies photos, la carte, les prix, les formules et les événements. **le client**
 - [ ] Saisir pôles, carte, événements, galerie, promotions et formules dans l’admin, avec un texte alternatif sur chaque image. **le client**
+- [ ] Vidéo du hero à remplacer par une version du vrai lieu si le client le souhaite. **le client**
 - [ ] Publier uniquement de vrais avis. Sans avis publié, l’accueil affiche seulement « Donnez-nous votre avis ». **le client**
 - [ ] Renseigner `google_reviews_url` dans l’admin Établissement quand la fiche Google existe. **le client**
 - [ ] Supprimer tout le contenu de démonstration depuis le tableau de bord, bouton « Supprimer tout le contenu de démonstration ». **le client**
