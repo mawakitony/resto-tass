@@ -83,6 +83,7 @@ export default {
     ctaBook: "Book a table",
     ctaMenu: "See the menu",
     chipsLabel: "At a glance",
+    illustrationLabel: "Illustration: friends eat and toast under trees, others dance, and players play basketball on the venue court.",
     pauseVideo: "Pause the video",
     playVideo: "Play the video",
     announcement: {

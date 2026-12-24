@@ -21,42 +21,9 @@
       </ul>
     </div>
 
-    <div class="hero-media" :class="{ 'is-loading': !ready }">
-      <template v-if="videoActive">
-        <video
-          ref="video"
-          class="hero-visual"
-          :src="videoSrc"
-          :poster="poster.src || undefined"
-          muted
-          loop
-          playsinline
-          preload="none"
-          disablepictureinpicture
-          aria-hidden="true"
-          @play="paused = false"
-          @pause="paused = true"
-        ></video>
-        <button type="button" class="hero-video-toggle" :aria-label="paused ? t('home.playVideo') : t('home.pauseVideo')" @click="toggleVideo">
-          <svg v-if="paused" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor" /></svg>
-          <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor" /></svg>
-        </button>
-      </template>
-      <img
-        v-else-if="poster.src"
-        class="hero-visual"
-        :src="poster.src"
-        :srcset="poster.srcset || undefined"
-        sizes="(min-width: 960px) 560px, calc(100vw - 40px)"
-        :width="poster.width || 1600"
-        :height="poster.height || 1200"
-        :alt="poster.alt"
-        :style="focusStyle"
-        fetchpriority="high"
-        decoding="async"
-      />
-      <div v-else-if="ready" class="hero-fallback ink-grain" aria-hidden="true">
-        <span>{{ site.name }}</span>
+    <div class="hero-media is-illustration">
+      <div class="hero-illustration" role="img" :aria-label="t('home.illustrationLabel')">
+        <HeroIllustration :compact="compact" />
       </div>
     </div>
   </section>
@@ -67,6 +34,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n";
 import Button from "../ui/Button.vue";
 import SectionHeader from "../ui/SectionHeader.vue";
+import HeroIllustration from "./HeroIllustration.vue";
 import { site } from "../../config/site.js";
 import { assetUrl, mediaSrc } from "../../lib/content.js";
 import { formatOpenLabel } from "../../lib/hours.js";
@@ -84,6 +52,7 @@ const { t } = useI18n();
 const video = ref(null);
 const allowVideo = ref(false);
 const paused = ref(true);
+const compact = ref(typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
 let observer;
 
 const statusLabel = computed(() => formatOpenLabel(props.status, t));
@@ -247,6 +216,11 @@ onBeforeUnmount(() => {
   background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface) 50%, var(--surface-2) 100%);
   background-size: 200% 100%;
   animation: hero-shimmer 1.2s var(--ease) infinite;
+}
+
+.hero-illustration {
+  position: absolute;
+  inset: 0;
 }
 
 .hero-visual {

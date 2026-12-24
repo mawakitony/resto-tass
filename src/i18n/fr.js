@@ -83,6 +83,7 @@ export default {
     ctaBook: "Réserver une table",
     ctaMenu: "Voir la carte",
     chipsLabel: "En bref",
+    illustrationLabel: "Illustration : des amis mangent et trinquent sous des arbres, d'autres dansent, et des joueurs font du basket sur le terrain du lieu.",
     pauseVideo: "Mettre la vidéo en pause",
     playVideo: "Lire la vidéo",
     announcement: {
