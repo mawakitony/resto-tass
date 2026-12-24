@@ -12,7 +12,8 @@
     "seed:demo": "node scripts/seed-demo.mjs",
     "backup:media": "node scripts/backup-media.mjs",
     "logo:prepare": "node scripts/prepare-logo.mjs",
-    "logo:mark": "node scripts/extract-mark.mjs"
+    "logo:mark": "node scripts/extract-mark.mjs",
+    "render:hero": "node motion/render.mjs"
   },
   "dependencies": {
     "@fontsource/fraunces": "^5.3.0",

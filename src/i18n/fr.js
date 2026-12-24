@@ -76,10 +76,11 @@ export default {
   },
   home: {
     metaTitle: "{name} · Bar, restaurant et espace de fêtes à {city}",
-    metaDescription: "{name} à {city} : bar, restaurant, pâtisserie, fast-food et espace de fêtes.",
+    metaDescription: "{name} à {city} : bar, restaurant, pâtisserie, fast-food, espace de fêtes et terrain de basket.",
     eyebrow: "{name} · {city}",
     h1: "Manger, boire et *fêter*, sous le même toit.",
-    subtitle: "Bar, restaurant, pâtisserie, fast-food et espace de fêtes à Lomé.",
+    subtitle: "Bar, restaurant, pâtisserie, fast-food, espace de fêtes et terrain de basket à Lomé.",
+    heroAlt: "Illustration du bar et du restaurant, un toast et un gâteau sous les guirlandes.",
     ctaBook: "Réserver une table",
     ctaMenu: "Voir la carte",
     chipsLabel: "En bref",

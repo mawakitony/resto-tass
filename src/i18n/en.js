@@ -76,10 +76,11 @@ export default {
   },
   home: {
     metaTitle: "{name} · Bar, restaurant and party venue in {city}",
-    metaDescription: "{name} in {city}: bar, restaurant, pastry shop, fast food and party venue.",
+    metaDescription: "{name} in {city}: bar, restaurant, pastry shop, fast food, party venue and basketball court.",
     eyebrow: "{name} · {city}",
     h1: "Eat, drink and *celebrate*, under one roof.",
-    subtitle: "Bar, restaurant, pastry shop, fast food and party venue in Lomé.",
+    subtitle: "Bar, restaurant, pastry shop, fast food, party venue and basketball court in Lomé.",
+    heroAlt: "Illustration of the bar and restaurant, a toast and a cake under the string lights.",
     ctaBook: "Book a table",
     ctaMenu: "See the menu",
     chipsLabel: "At a glance",

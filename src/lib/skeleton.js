@@ -8,7 +8,7 @@ export function ph(length) {
 
 /**
  * Gabarits des squelettes de l'accueil, calés sur le contenu de démonstration publié
- * (5 pôles, 1 événement, 4 vedettes, 1 promo, 2 événements passés, 8 photos).
+ * (6 pôles, 1 événement, 4 vedettes, 1 promo, 2 événements passés, 8 photos).
  * Longueurs = nombre de caractères des textes types.
  */
 export const homeSkeleton = {
@@ -18,6 +18,7 @@ export const homeSkeleton = {
     { name: 10, tagline: 16 },
     { name: 9, tagline: 17 },
     { name: 15, tagline: 27 },
+    { name: 18, tagline: 24 },
   ],
   poleHours: 25,
   event: { date: 30, title: 11, subtitle: 20, meta: [3, 17] },
