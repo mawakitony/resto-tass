@@ -8,7 +8,7 @@
       <PoleCards :loading="loading" :poles="poles" :hours="hours" :now="now" />
     </HomeSlot>
     <!-- Sous le fold : montés après LCP/idle ou interaction — hors fenêtre TBT. -->
-    <template v-if="belowFold">
+    <template v-if="belowFold && pageMessagesReady">
       <HomeSlot v-slot="{ loading }" name="nextEvent" :state="nextEventState">
         <NextEvent :loading="loading" :event="nextEvent" :venue-name="nextEvent ? poleName(nextEvent.venue_pole_id) : ''" :now="now" />
       </HomeSlot>
@@ -56,6 +56,7 @@ import { useReveal } from "../composables/useReveal";
 import { useCursorBadge } from "../composables/useCursorBadge";
 import { useNow } from "../composables/useNow";
 import { site } from "../config/site.js";
+import { loadPageMessages } from "../i18n";
 import { bootstrap, hasSnapshot, snapshotCount } from "../lib/bootstrap.js";
 import { serializeJsonLd } from "../lib/eventJsonLd.js";
 import { eventEnd, isUpcoming } from "../lib/events.js";
@@ -99,6 +100,10 @@ const root = ref(null);
 const now = useNow();
 /* Tests ?empty= : tout monter tout de suite pour mesurer les trous / CLS. */
 const belowFold = EMPTY_HOOK ? ref(true) : useBelowFold();
+const pageMessagesReady = ref(false);
+loadPageMessages().then(() => {
+  pageMessagesReady.value = true;
+});
 useReveal(root);
 useCursorBadge();
 

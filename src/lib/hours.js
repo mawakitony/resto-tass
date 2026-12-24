@@ -1,5 +1,5 @@
 import { site } from "../config/site.js";
-import fr from "../i18n/fr.js";
+import fr from "../i18n/fr-shell.js";
 
 export const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 export const WEEK_DAYS_FR = { ...fr.hours.days };

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { getLenis } from "../composables/useSmoothScroll";
+import { loadPageMessages } from "../i18n";
 
 function scrollToHash(hash, immediate = false) {
   const target = document.querySelector(hash);
@@ -132,8 +133,10 @@ function reloadOnce(url) {
   window.location.replace(target);
 }
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   pendingUrl = new URL(to.fullPath, window.location.origin).href;
+  const admin = to.path.startsWith("/admin") || to.name === "login" || to.name === "reset";
+  if (to.name !== "home" && !admin) await loadPageMessages();
 });
 
 router.afterEach(() => {
